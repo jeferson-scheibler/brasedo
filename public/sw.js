@@ -28,7 +28,8 @@ self.addEventListener('activate', (evento) => {
 async function responder(pedido) {
   const cache = await caches.open(CACHE)
   const navegacao = pedido.mode === 'navigate'
-  const guardado = await cache.match(navegacao ? './' : pedido)
+  // Scripts enviam Origin; sem ignoreVary, a cópia guardada não é encontrada.
+  const guardado = await cache.match(navegacao ? './' : pedido, { ignoreVary: true })
   if (guardado && !navegacao) return guardado
   try {
     const resposta = await fetch(pedido)
