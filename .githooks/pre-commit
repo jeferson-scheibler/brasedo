@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+node scripts/dados-sensiveis.mjs --preparados
+npm run --silent formato
+npm run --silent lint

@@ -27,14 +27,14 @@ O projeto começa com um leitor só, para resolver um problema real: ler com con
 
 ## O mundo
 
-| Quem | Papel |
-| --- | --- |
-| **Wardens** | Os leitores. Cada um cuida do próprio fogo. |
-| **Aragano** | Cavalo arisco, difícil de domar. É o hábito da leitura, que se conquista aos poucos. |
-| **Pavio** | O lampiãozinho que acompanha o Warden. |
-| **O gato da biblioteca** | Caça Morda pelos cantos da cidade. |
-| **A coruja** | Leva e traz as cartas. |
-| **Morda** | A rainha das traças. Rói a cidade de quem abandona os livros. |
+| Quem                     | Papel                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| **Wardens**              | Os leitores. Cada um cuida do próprio fogo.                                          |
+| **Aragano**              | Cavalo arisco, difícil de domar. É o hábito da leitura, que se conquista aos poucos. |
+| **Pavio**                | O lampiãozinho que acompanha o Warden.                                               |
+| **O gato da biblioteca** | Caça Morda pelos cantos da cidade.                                                   |
+| **A coruja**             | Leva e traz as cartas.                                                               |
+| **Morda**                | A rainha das traças. Rói a cidade de quem abandona os livros.                        |
 
 O que Morda estraga sempre pode ser reconstruído. O jogo incentiva a voltar, nunca pune quem parou.
 
@@ -57,14 +57,25 @@ O que Morda estraga sempre pode ser reconstruído. O jogo incentiva a voltar, nu
 
 Expo com TypeScript no aplicativo, SQLite no aparelho e Supabase na sincronização.
 
+## Desenvolvimento
+
+Requer Node 22.13 ou mais novo.
+
+```sh
+npm install
+npm run verificar
+```
+
+O `npm install` ativa os ganchos do git: o commit confere dados sensíveis, formato e lint; o push confere tipos e testes. O GitHub repete tudo, procura credenciais no histórico e vulnerabilidades nas dependências. Veja também [SECURITY.md](SECURITY.md).
+
 ## Marca
 
 No logotipo, a abertura do B se enche de luz: a própria letra vira o lampião.
 
-| Cor | Hex | Uso |
-| --- | --- | --- |
-| Noite | `#09050B` | Fundo |
-| Creme | `#F3DABD` | Letras |
+| Cor   | Hex       | Uso             |
+| ----- | --------- | --------------- |
+| Noite | `#09050B` | Fundo           |
+| Creme | `#F3DABD` | Letras          |
 | Brasa | `#EE5F1C` | Luz e destaques |
 
 Os arquivos estão em [`marca/logo`](marca/logo). Em tamanhos de até 32 px, use o [ícone pequeno](marca/logo/brasedo-icone-pequeno.svg), que tem mais folga entre a letra e a luz.
