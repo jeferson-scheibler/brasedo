@@ -27,6 +27,8 @@ O projeto começa com um leitor só, para resolver um problema real: ler com con
 
 ## O mundo
 
+A cidade tem quatro bairros, um para cada tipo de livro: **Candeeiro** (romances e contos), **Minuano** (fantasia e ficção científica), **Querência** (história e biografias) e **Oficina** (ciência, ideias e estudo).
+
 | Quem                     | Papel                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------ |
 | **Wardens**              | Os leitores. Cada um cuida do próprio fogo.                                          |
@@ -47,15 +49,15 @@ O que Morda estraga sempre pode ser reconstruído. O jogo incentiva a voltar, nu
 ## Roteiro
 
 - [x] Nome e marca
-- [ ] Protótipo web: registro de leitura, cidade com 4 bairros e ritmo semanal
+- [x] Protótipo web: registro de leitura, cidade com 4 bairros e ritmo semanal
 - [ ] 30 dias de uso pessoal, em janeiro de 2027
 - [ ] Aplicativo para celular
 - [ ] Cartas e selos
 - [ ] Versões para jovens e crianças
 
-## Tecnologia prevista
+## Tecnologia
 
-Expo com TypeScript no aplicativo, SQLite no aparelho e Supabase na sincronização.
+O protótipo web usa React, TypeScript e Vite, funciona sem internet e guarda tudo no próprio aparelho. Para o aplicativo, o plano é Expo, com SQLite no aparelho e Supabase na sincronização.
 
 ## Desenvolvimento
 
@@ -63,7 +65,8 @@ Requer Node 22.13 ou mais novo.
 
 ```sh
 npm install
-npm run verificar
+npm run dev        # abre o app em modo de desenvolvimento
+npm run verificar  # roda todas as verificações
 ```
 
 O `npm install` ativa os ganchos do git: o commit confere dados sensíveis, formato e lint; o push confere tipos e testes. O GitHub repete tudo, procura credenciais no histórico e vulnerabilidades nas dependências. Veja também [SECURITY.md](SECURITY.md).

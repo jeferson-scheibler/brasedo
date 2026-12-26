@@ -1,0 +1,48 @@
+const CACHE = 'brasedo-v1'
+
+const enderecos = (texto, padrao) => Array.from(texto.matchAll(padrao), ([, endereco]) => endereco)
+
+async function guardarApp() {
+  const cache = await caches.open(CACHE)
+  const pagina = await fetch('./', { cache: 'reload' })
+  const html = await pagina.clone().text()
+  await cache.put('./', pagina)
+  const recursos = enderecos(html, /(?:src|href)="(\.\/[^"]+)"/g)
+  await cache.addAll(recursos)
+  for (const css of recursos.filter((recurso) => recurso.endsWith('.css'))) {
+    const base = new URL(css, self.registration.scope)
+    const estilo = await (await cache.match(css)).text()
+    const fontes = enderecos(estilo, /url\(["']?([^"')]+-latin-[^"')]+\.woff2)["']?\)/g)
+    await cache.addAll(fontes.map((fonte) => new URL(fonte, base).href))
+  }
+}
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(guardarApp().then(() => self.skipWaiting()))
+})
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(self.clients.claim())
+})
+
+async function responder(pedido) {
+  const cache = await caches.open(CACHE)
+  const navegacao = pedido.mode === 'navigate'
+  const guardado = await cache.match(navegacao ? './' : pedido)
+  if (guardado && !navegacao) return guardado
+  try {
+    const resposta = await fetch(pedido)
+    if (resposta.ok) await cache.put(navegacao ? './' : pedido, resposta.clone())
+    return resposta
+  } catch (erro) {
+    if (guardado) return guardado
+    throw erro
+  }
+}
+
+self.addEventListener('fetch', (evento) => {
+  const { request } = evento
+  if (request.method === 'GET' && new URL(request.url).origin === self.location.origin) {
+    evento.respondWith(responder(request))
+  }
+})
