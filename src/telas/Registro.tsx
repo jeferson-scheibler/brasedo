@@ -19,8 +19,8 @@ export function Registro({ estante, hoje, aoRegistrar, aoPedirLivro }: Props) {
   if (!livro) {
     return (
       <section className="registro">
-        <h2>{estante.livros.length === 0 ? 'A cidade ainda é só morro' : 'Tudo lido por aqui'}</h2>
-        <p>Escolhe um livro. Na primeira leitura, a construção dele começa a subir.</p>
+        <h2>{estante.livros.length === 0 ? 'A rua ainda está vazia' : 'Tudo lido por aqui'}</h2>
+        <p>Cada livro vira um prédio. Ele sobe conforme avanças nas páginas.</p>
         <button type="button" className="principal" onClick={aoPedirLivro}>
           Adicionar livro
         </button>
@@ -44,7 +44,7 @@ export function Registro({ estante, hoje, aoRegistrar, aoPedirLivro }: Props) {
     <form className="registro" onSubmit={enviar}>
       {abertos.length > 1 ? (
         <label className="escolha">
-          <span>Lendo agora</span>
+          <span className="oculto">Livro</span>
           <select
             value={livro.id}
             onChange={(e) => {
@@ -92,6 +92,7 @@ export function Registro({ estante, hoje, aoRegistrar, aoPedirLivro }: Props) {
         ))}
         <label className="ontem">
           <input
+            className="oculto"
             type="checkbox"
             checked={ontem}
             onChange={(e) => {

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Cidade } from './cidade/Cidade'
 import { LETRAS, LUZ } from './cidade/marca'
-import { construcoes } from './cidade/planta'
 import { carregar, gerarCopia, lerCopia, salvar } from './dados/armazenamento'
 import {
   adicionarLivro,
@@ -53,7 +52,6 @@ export function App() {
   const hoje = useHoje()
 
   const dias = useMemo(() => estante.leituras.map(({ dia }) => dia), [estante])
-  const obras = useMemo(() => construcoes(estante), [estante])
   const roida = mordaPresente(dias, hoje)
 
   useEffect(() => {
@@ -120,7 +118,7 @@ export function App() {
       </header>
 
       <div className="paisagem">
-        <Cidade obras={obras} diasLidos={resumoSemanal(dias, hoje).diasLidos} roida={roida} />
+        <Cidade estante={estante} diasLidos={resumoSemanal(dias, hoje).diasLidos} roida={roida} />
       </div>
 
       <main>

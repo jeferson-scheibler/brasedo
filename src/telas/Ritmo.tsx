@@ -12,7 +12,7 @@ function recado(dias: string[], hoje: string): string {
   if (completa) return 'Semana completa. O fogo está alto.'
   const restantes = diasDaSemana(hoje).filter((dia) => dia >= hoje && !dias.includes(dia)).length
   if (faltam > restantes)
-    return 'A meta desta semana já passou, mas cada dia ainda alimenta o fogo.'
+    return 'Esta semana não fecha mais 4 dias, mas cada leitura ainda alimenta o fogo.'
   return `${faltam === 1 ? 'Falta' : 'Faltam'} ${plural(faltam, 'dia', 'dias')} para completar a semana.`
 }
 

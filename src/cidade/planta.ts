@@ -6,39 +6,34 @@ import {
   type Livro,
 } from '../estante/estante'
 
-export const LARGURA = 400
-export const ALTURA = 440
-/** Faixa à esquerda reservada aos nomes dos bairros. */
-const MARGEM = 84
-
-// Espalha as primeiras casas pelo morro em vez de enfileirar.
-const ORDEM: Record<Bairro, number[]> = {
-  candeeiro: [1, 4, 0, 3, 5, 2],
-  minuano: [3, 0, 5, 2, 4, 1],
-  querencia: [2, 5, 1, 4, 0, 3],
-  oficina: [4, 1, 3, 0, 2, 5],
-}
+export const ALTURA = 348
+const CHAO = 302
+const BORDA = 24
+const ENTRE_LIVROS = 5
+const ENTRE_BAIRROS = 18
+const LARGURA_BAIRRO = 66
 
 export interface Construcao {
   livro: Livro
   progresso: number
   x: number
-  y: number
   largura: number
   altura: number
 }
 
-const MORROS: Record<Bairro, { base: number; onda: number; fase: number }> = {
-  candeeiro: { base: 196, onda: 13, fase: 0.4 },
-  minuano: { base: 266, onda: 15, fase: 2.5 },
-  querencia: { base: 336, onda: 13, fase: 4.4 },
-  oficina: { base: 402, onda: 11, fase: 0.9 },
+export interface Quadra {
+  bairro: Bairro
+  x: number
+  largura: number
+  obras: Construcao[]
 }
 
-export function alturaDoMorro(bairro: Bairro, x: number): number {
-  const { base, onda, fase } = MORROS[bairro]
-  return base - onda * Math.sin((x / LARGURA) * Math.PI * 1.7 + fase)
+export interface Planta {
+  largura: number
+  quadras: Quadra[]
 }
+
+export const alturaDoChao = (x: number): number => CHAO - 11 * Math.sin(x / 120 + 0.5)
 
 /** Número estável entre 0 e 1: a mesma casa nunca muda de cara. */
 export function sorteio(semente: string): number {
@@ -48,26 +43,42 @@ export function sorteio(semente: string): number {
   return ((hash ^ (hash >>> 13)) >>> 0) / 2 ** 32
 }
 
-export function construcoes(estante: Estante): Construcao[] {
-  return LISTA_BAIRROS.flatMap((bairro) => {
+/** Como na estante: mais páginas, lombada mais grossa e mais alta. */
+function medidas({ id, paginas }: Livro) {
+  const volume = Math.min(1, paginas / 800)
+  return { largura: 32 + 24 * volume, altura: 122 + 62 * volume + 26 * sorteio(id) }
+}
+
+export function planejar(estante: Estante, larguraTela: number): Planta {
+  let x = BORDA
+  const quadras = LISTA_BAIRROS.map((bairro) => {
     const livros = estante.livros.filter(
       (livro) => livro.bairro === bairro && paginaAtual(estante, livro.id) > 0,
     )
-    const ordem = ORDEM[bairro]
-    const vaga = (LARGURA - MARGEM - 8) / Math.max(ordem.length, livros.length)
-    return livros.map((livro, i) => {
-      const largura = Math.min(36, vaga * 0.82)
-      const folga = (vaga - largura) * sorteio(livro.id)
-      const posicao = livros.length > ordem.length ? i : (ordem[i] ?? i)
-      const x = MARGEM + posicao * vaga + folga
-      return {
+    const inicio = x
+    const obras = livros.map((livro) => {
+      const obra = {
         livro,
         progresso: paginaAtual(estante, livro.id) / livro.paginas,
         x,
-        y: alturaDoMorro(bairro, x + largura / 2),
-        largura,
-        altura: 30 + 22 * Math.min(1, livro.paginas / 700),
+        ...medidas(livro),
       }
+      x += obra.largura + ENTRE_LIVROS
+      return obra
     })
+    const largura = Math.max(LARGURA_BAIRRO, x - ENTRE_LIVROS - inicio)
+    x = inicio + largura + ENTRE_BAIRROS
+    return { bairro, x: inicio, largura, obras }
   })
+
+  const ocupada = x - ENTRE_BAIRROS + BORDA
+  const recuo = Math.max(0, (larguraTela - ocupada) / 2)
+  return {
+    largura: Math.max(larguraTela, ocupada),
+    quadras: quadras.map((quadra) => ({
+      ...quadra,
+      x: quadra.x + recuo,
+      obras: quadra.obras.map((obra) => ({ ...obra, x: obra.x + recuo })),
+    })),
+  }
 }
