@@ -3,6 +3,7 @@ import {
   DoubleSide,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  RepeatWrapping,
   type IUniform,
   type Material,
   type Plane,
@@ -10,6 +11,7 @@ import {
   type Vector4,
   type WebGLProgramParametersWithUniforms,
 } from 'three'
+import { texturaCasca, texturaGrimpa, texturaMata } from './araucaria'
 import type { Acabamento } from './pecas'
 import {
   texturaBrilho,
@@ -28,12 +30,20 @@ export interface Clima extends Record<string, IUniform<number>> {
   tempo: IUniform<number>
 }
 
+function comRepeticao<T extends Texture>(textura: T): T {
+  textura.wrapS = textura.wrapT = RepeatWrapping
+  return textura
+}
+
 export const criarTexturas = () => ({
   brilho: texturaBrilho(),
   tecido: texturaTecido(),
   folhas: texturaFolhas(),
   sala: texturaSala(),
   manchas: texturaManchas(),
+  casca: comRepeticao(texturaCasca()),
+  grimpa: texturaGrimpa(),
+  mata: texturaMata(),
   tijolos: texturaPedras(4, 8, 0.07),
   calcada: texturaPedras(6, 8, 0.2),
 })
@@ -65,6 +75,25 @@ function comJanelas(material: Material, clima: Clima, halo: boolean) {
     )
   }
   material.customProgramCacheKey = () => (halo ? 'halo' : 'vidro')
+}
+
+/** Balança a folhagem e ilumina os dois lados da folha pelo volume da copa. */
+function comVento(material: Material, clima: Clima) {
+  material.onBeforeCompile = (programa: Programa) => {
+    programa.uniforms['uTempo'] = clima.tempo
+    programa.vertexShader = trocar(
+      `uniform float uTempo;\n${programa.vertexShader}`,
+      'begin_vertex',
+      `float sopro = sin(uTempo * .9 + position.x * 1.3) * .6 + sin(uTempo * 2.3 + position.x * 5. + position.y * 4.) * .25;
+      transformed.x += sopro * .022 * (.4 + uv.y);
+      transformed.y += sopro * .008 * uv.y;`,
+    )
+    programa.fragmentShader = programa.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      'float faceDirection = 1.; vec3 normal = normalize(vNormal); normal = normalize(vec3(normal.xy, max(normal.z, .3))); vec3 nonPerturbedNormal = normal;',
+    )
+  }
+  material.customProgramCacheKey = () => 'grimpa'
 }
 
 /** Fura a capa onde Morda roeu; por baixo aparece o miolo. */
@@ -145,7 +174,24 @@ export function criarMateriais({ texturas, clima, mordidas = [], corte = null }:
       bumpScale: 1.4,
       roughness: 0.9,
     }),
+    casca: new MeshStandardMaterial({
+      ...comum,
+      map: texturas.casca,
+      bumpMap: texturas.casca,
+      bumpScale: 2.6,
+      roughness: 0.95,
+    }),
+    grimpa: new MeshStandardMaterial({
+      ...comum,
+      map: texturas.grimpa,
+      alphaTest: 0.4,
+      alphaToCoverage: true,
+      side: DoubleSide,
+      roughness: 1,
+      envMapIntensity: 0.35,
+    }),
   } satisfies Record<Acabamento, Material>
+  comVento(materiais.grimpa, clima)
   comJanelas(materiais.vidro, clima, false)
   comJanelas(materiais.halo, clima, true)
   if (mordidas.length) {

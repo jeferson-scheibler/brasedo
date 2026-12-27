@@ -26,7 +26,7 @@ import { sorteio, type Planta } from '../planta'
 import { ESCALA } from './livro'
 import { criarMateriais, VELA, type Ambiente } from './materiais'
 import { estenderCordel, porObjeto } from './objetos'
-import { plantarAraucaria } from './serra'
+import { plantarAraucaria } from './araucaria'
 import { caixa, extrudar, Pecas } from './pecas'
 import { texturaPlaca } from './texturas'
 

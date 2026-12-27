@@ -1,10 +1,9 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CatmullRomCurve3,
   Color,
-  ConeGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -13,101 +12,13 @@ import {
   ShaderMaterial,
   Shape,
   ShapeGeometry,
-  TubeGeometry,
-  Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { sorteio } from '../planta'
+import { MATA } from './araucaria'
 import type { Tom } from './ceu'
 import type { Texturas } from './materiais'
-import type { Pecas } from './pecas'
-
-/** Araucária: tronco nu e a copa em taça, com as grimpas viradas para cima. */
-export function plantarAraucaria(
-  pecas: Pecas,
-  x: number,
-  z: number,
-  alto: number,
-  semente: string,
-) {
-  const s = (nota: string) => sorteio(semente + nota)
-  const torto = (s('t') - 0.5) * 0.3
-  const eixo = new CatmullRomCurve3([
-    new Vector3(x, 0, z),
-    new Vector3(x + torto, alto * 0.5, z),
-    new Vector3(x + torto * 0.6, alto, z),
-  ])
-  pecas.por('tinta', new TubeGeometry(eixo, 10, 0.085, 7), '#5d4a3f', {
-    sombra: (px, y) => 0.7 + 0.25 * Math.sin(y * 21 + px * 9) * (y < alto ? 1 : 0),
-  })
-  const andares = [
-    { y: 0.78, alcance: 1.4, galhos: 8 },
-    { y: 0.87, alcance: 1.65, galhos: 11 },
-    { y: 0.95, alcance: 1.3, galhos: 10 },
-    { y: 1, alcance: 0.65, galhos: 7 },
-  ]
-  andares.forEach(({ y, alcance, galhos }, andar) => {
-    for (let i = 0; i < galhos; i++) {
-      const nota = `${String(andar)}-${String(i)}`
-      const volta = ((i + s(`v${nota}`) * 0.6) / galhos) * Math.PI * 2 + andar
-      const longe = alcance * (0.8 + 0.35 * s(`r${nota}`))
-      const [dx, dz] = [Math.cos(volta), Math.sin(volta)]
-      const base = alto * y
-      const ponta = new Vector3(
-        x + torto * 0.7 + dx * longe,
-        base + 0.34 + 0.18 * s(`p${nota}`),
-        z + dz * longe,
-      )
-      const galho = new CatmullRomCurve3([
-        new Vector3(x + torto * 0.7, base, z),
-        new Vector3(x + torto * 0.7 + dx * longe * 0.55, base - 0.02, z + dz * longe * 0.55),
-        ponta,
-      ])
-      pecas.por('tinta', new TubeGeometry(galho, 6, 0.022, 4), '#4d3f36')
-      for (const t of [0.72, 0.88, 1]) {
-        const centro = galho.getPoint(t)
-        for (let k = 0; k < 9; k++) {
-          const giro = (k / 9) * Math.PI * 2 + t * 5
-          const abre = k === 0 ? 0 : 0.95
-          const comprimento = (0.22 + 0.1 * s(`c${nota}${String(k)}`)) * (0.7 + 0.35 * t)
-          const agulha = new ConeGeometry(0.036, comprimento, 3, 1, true)
-          agulha.translate(0, comprimento / 2, 0)
-          agulha.rotateX(abre)
-          agulha.rotateY(giro)
-          const verde = ['#2f4d3a', '#3a5a3f', '#28443a', '#4c6743'][
-            Math.floor(s(`g${nota}${String(k)}`) * 4)
-          ]
-          pecas.por('tinta', agulha, verde, { x: centro.x, y: centro.y - 0.04, z: centro.z })
-        }
-      }
-    }
-  })
-}
-
-/** Silhueta barata da araucária, para a mata distante. */
-function silhueta(x: number, y: number, alto: number): BufferGeometry[] {
-  const partes: BufferGeometry[] = [
-    new PlaneGeometry(alto * 0.035, alto).translate(x, y + alto / 2, 0),
-  ]
-  for (const [nivel, raio] of [
-    [0.6, 0.2],
-    [0.7, 0.31],
-    [0.79, 0.36],
-    [0.88, 0.32],
-    [0.96, 0.22],
-    [1.02, 0.11],
-  ] as const) {
-    const copa = new Shape()
-    const r = raio * alto
-    copa.moveTo(-r, r * 0.34)
-    copa.quadraticCurveTo(-r * 0.4, -r * 0.16, 0, -r * 0.1)
-    copa.quadraticCurveTo(r * 0.4, -r * 0.16, r, r * 0.34)
-    for (let i = 1; i < 8; i++) copa.lineTo(r - (r * i) / 4, r * (i % 2 ? 0.1 : 0.32))
-    copa.lineTo(-r, r * 0.34)
-    partes.push(new ShapeGeometry(copa, 4).translate(x, y + nivel * alto, 0))
-  }
-  return partes.map((parte) => parte.toNonIndexed())
-}
+import { SO_VISTA } from './pecas'
 
 const CAMADAS = [
   { z: -13, base: 0.5, onda: 0.9, fator: 0.06, arvores: 0.85, alto: 2.3 },
@@ -129,12 +40,28 @@ export function criarSerra(largura: number, texturas: Texturas) {
     morro.moveTo(-margem, -2)
     for (let x = -margem; x <= largura + margem; x += 0.6) morro.lineTo(x, cume(x))
     morro.lineTo(largura + margem, -2)
-    const partes = [new ShapeGeometry(morro).toNonIndexed()]
-    for (let x = -margem, i = 0; x < largura + margem; i++) {
+    const terreno = new ShapeGeometry(morro)
+    // A mata cresce em capões; entre eles fica o campo aberto.
+    const mata: BufferGeometry[] = []
+    for (let x = -margem, i = 0; arvores > 0 && x < largura + margem; i++) {
       const s = (nota: string) => sorteio(`mata${String(camada)}${nota}${String(i)}`)
-      x += 0.35 + 2.1 * s('x') ** 2
-      if (s('tem') < arvores)
-        partes.push(...silhueta(x, cume(x) - 0.12, alto * (0.6 + 0.7 * s('a'))))
+      x += 0.28 + 0.75 * s('x')
+      const capao = Math.sin(x * 0.52 + camada * 1.9) + 0.6 * Math.sin(x * 1.27 + camada)
+      if (capao < 0.75 - arvores * 1.5) continue
+      const pinheiro = s('p') < 0.5
+      const especie = pinheiro ? Math.floor(s('e') * 3) : 3 + Math.floor(s('e') * 2)
+      const tamanho = alto * (pinheiro ? 0.75 + 0.6 * s('a') : 0.8 + 0.5 * s('a'))
+      const vira = s('v') < 0.5 ? -1 : 1
+      const quadro = new PlaneGeometry(tamanho * MATA.largura, tamanho * MATA.altura)
+      const uv = quadro.getAttribute('uv')
+      for (let k = 0; k < uv.count; k++) {
+        const u = vira > 0 ? uv.getX(k) : 1 - uv.getX(k)
+        uv.setX(k, (especie + 0.01 + u * 0.98) / MATA.especies)
+      }
+      const fundo = 0.05 + 0.4 * s('z')
+      mata.push(
+        quadro.translate(x, cume(x) - 0.16 - fundo * 0.4 + (tamanho * MATA.altura) / 2, fundo),
+      )
     }
     const cores = {
       cor: { value: new Color() },
@@ -142,7 +69,7 @@ export function criarSerra(largura: number, texturas: Texturas) {
       topo: { value: base + onda },
     }
     const malha = new Mesh(
-      mergeGeometries(partes),
+      terreno,
       new ShaderMaterial({
         uniforms: cores,
         vertexShader:
@@ -154,6 +81,33 @@ export function criarSerra(largura: number, texturas: Texturas) {
     )
     malha.position.z = z
     grupo.add(malha)
+
+    if (mata.length) {
+      const bosque = new Mesh(
+        mergeGeometries(mata),
+        new ShaderMaterial({
+          uniforms: { ...cores, retratos: { value: texturas.mata } },
+          side: DoubleSide,
+          alphaToCoverage: true,
+          vertexShader: `
+            varying float vAlto; varying vec2 vUv;
+            void main() { vUv = uv; vAlto = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+          fragmentShader: `
+            uniform vec3 cor; uniform vec3 nevoa; uniform float topo; uniform sampler2D retratos;
+            varying float vAlto; varying vec2 vUv;
+            void main() {
+              vec4 folha = texture2D(retratos, vUv);
+              if (folha.a < .35) discard;
+              float luz = smoothstep(.12, .72, folha.r);
+              vec3 tinta = cor * vec3(1.02, .92, .72) * (.32 + .9 * luz) + nevoa * .1 * luz;
+              gl_FragColor = vec4(mix(nevoa, tinta, smoothstep(-.8, topo * .8, vAlto)), smoothstep(.35, .6, folha.a));
+            }`,
+        }),
+      )
+      bosque.position.z = z
+      bosque.layers.set(SO_VISTA)
+      grupo.add(bosque)
+    }
 
     if (camada < 3) {
       const janelas: BufferGeometry[] = []
@@ -235,5 +189,7 @@ export function criarCapim(largura: number): Mesh {
   const geometria = mergeGeometries(hastes.map((haste) => haste.toNonIndexed()))
   const quantos = geometria.getAttribute('position').count
   geometria.setAttribute('color', new BufferAttribute(new Float32Array(quantos * 3).fill(1), 3))
-  return new Mesh(geometria, new MeshStandardMaterial({ color: '#3b3a26', roughness: 1 }))
+  const capim = new Mesh(geometria, new MeshStandardMaterial({ color: '#3b3a26', roughness: 1 }))
+  capim.layers.set(SO_VISTA)
+  return capim
 }

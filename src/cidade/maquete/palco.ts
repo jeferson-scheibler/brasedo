@@ -35,6 +35,7 @@ import {
 } from './cenario'
 import { criarCeu, tomDoCeu } from './ceu'
 import { criarLeitor, soltarPaginas } from './objetos'
+import { SO_VISTA } from './pecas'
 import { criarCapim, criarSerra } from './serra'
 import { criarLivro, ESCALA, type LivroEmPe } from './livro'
 import { criarTexturas, type Clima } from './materiais'
@@ -164,6 +165,7 @@ export class Palco {
     this.cena.fog = this.#nevoa
     this.cena.environment = reflexo
     this.cena.environmentIntensity = 0.3
+    this.camera.layers.enable(SO_VISTA)
     this.#sol.castShadow = true
     this.#sol.shadow.mapSize.set(2048, 2048)
     this.#sol.shadow.bias = -0.0006

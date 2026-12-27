@@ -14,7 +14,11 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export type Acabamento = 'tecido' | 'tinta' | 'ouro' | 'vidro' | 'halo' | 'folhas' | 'pedra'
+export type Acabamento =
+  'tecido' | 'tinta' | 'ouro' | 'vidro' | 'halo' | 'folhas' | 'pedra' | 'casca' | 'grimpa'
+
+/** Camada que a câmera vê, mas o reflexo do rio ignora. */
+export const SO_VISTA = 1
 
 export interface Ajuste {
   x?: number
@@ -99,6 +103,7 @@ export class Pecas {
       malha.castShadow = acabamento !== 'halo' && acabamento !== 'vidro'
       malha.receiveShadow = malha.castShadow
       if (acabamento === 'halo') malha.renderOrder = 2
+      if (acabamento === 'grimpa') malha.layers.set(SO_VISTA)
       grupo.add(malha)
     }
     this.#partes.clear()

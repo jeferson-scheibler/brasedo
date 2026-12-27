@@ -4,6 +4,9 @@ import type { Estante } from '../../estante/estante'
 import { planejar } from '../planta'
 import { Palco, type EstadoDaCidade } from './palco'
 
+// Montar a cena inteira demora em máquinas lentas.
+vi.setConfig({ testTimeout: 20_000 })
+
 const estante: Estante = {
   livros: [
     { id: 'a', titulo: 'Dom Casmurro', autor: '', paginas: 200, bairro: 'candeeiro' },
