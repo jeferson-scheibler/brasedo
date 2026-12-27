@@ -6,11 +6,19 @@ import {
   type IUniform,
   type Material,
   type Plane,
+  type Texture,
   type Vector4,
   type WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { Acabamento } from './pecas'
-import { texturaBrilho, texturaFolhas, texturaPedras, texturaTecido } from './texturas'
+import {
+  texturaBrilho,
+  texturaFolhas,
+  texturaManchas,
+  texturaPedras,
+  texturaSala,
+  texturaTecido,
+} from './texturas'
 
 export interface Clima extends Record<string, IUniform<number>> {
   /** Parte das janelas acesas, de 0 a 1. */
@@ -24,10 +32,17 @@ export const criarTexturas = () => ({
   brilho: texturaBrilho(),
   tecido: texturaTecido(),
   folhas: texturaFolhas(),
+  sala: texturaSala(),
+  manchas: texturaManchas(),
   tijolos: texturaPedras(4, 8, 0.07),
   calcada: texturaPedras(6, 8, 0.2),
 })
 export type Texturas = ReturnType<typeof criarTexturas>
+
+export interface Ambiente {
+  texturas: Texturas
+  clima: Clima
+}
 
 type Programa = WebGLProgramParametersWithUniforms
 
@@ -46,14 +61,19 @@ function comJanelas(material: Material, clima: Clima, halo: boolean) {
       `uniform float uAcesas;\nvarying float vSorte;\n${programa.fragmentShader}`,
       'color_fragment',
       `float aceso = smoothstep(vSorte, vSorte + .05, uAcesas);
-      ${halo ? 'diffuseColor.a *= aceso;' : 'diffuseColor.rgb = mix(vec3(.018, .022, .07), diffuseColor.rgb, aceso);'}`,
+      ${halo ? 'diffuseColor.a *= aceso;' : 'diffuseColor.rgb = mix(vec3(.012, .018, .024), diffuseColor.rgb * 2.1, aceso);'}`,
     )
   }
   material.customProgramCacheKey = () => (halo ? 'halo' : 'vidro')
 }
 
 /** Fura a capa onde Morda roeu; por baixo aparece o miolo. */
-export function comMordidas(material: Material, clima: Clima, mordidas: Vector4[]) {
+export function comMordidas(
+  material: Material,
+  clima: Clima,
+  mordidas: Vector4[],
+  manchas?: Texture,
+) {
   material.onBeforeCompile = (programa: Programa) => {
     programa.uniforms['uRoida'] = clima.roida
     programa.uniforms['uMordidas'] = { value: mordidas }
@@ -71,8 +91,20 @@ export function comMordidas(material: Material, clima: Clima, mordidas: Vector4[
         if (length(d) < raio) discard;
       }`,
     )
+    if (manchas) {
+      programa.uniforms['uManchas'] = { value: manchas }
+      programa.fragmentShader = trocar(
+        `uniform sampler2D uManchas;\n${programa.fragmentShader}`,
+        'color_fragment',
+        `vec2 onde = vec2(vLocal.x + vLocal.z * .8, vLocal.y);
+        float gasto = texture2D(uManchas, onde * .23 + uMordidas[1].yw).r;
+        float fio = texture2D(uManchas, onde * vec2(1.7, .35)).r;
+        diffuseColor.rgb *= .74 + .34 * gasto;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .33, .24), smoothstep(.62, 1., fio * gasto) * .3);`,
+      )
+    }
   }
-  material.customProgramCacheKey = () => 'roida'
+  material.customProgramCacheKey = () => (manchas ? 'gasta' : 'roida')
 }
 
 export interface Opcoes {
@@ -95,12 +127,12 @@ export function criarMateriais({ texturas, clima, mordidas = [], corte = null }:
     }),
     tinta: new MeshStandardMaterial({ ...comum, roughness: 0.72 }),
     ouro: new MeshStandardMaterial({ ...comum, metalness: 0.9, roughness: 0.32 }),
-    vidro: new MeshBasicMaterial({ ...comum }),
+    vidro: new MeshBasicMaterial({ ...comum, map: texturas.sala }),
     halo: new MeshBasicMaterial({
       ...comum,
       map: texturas.brilho,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.3,
       depthWrite: false,
       blending: AdditiveBlending,
       fog: false,
@@ -117,7 +149,7 @@ export function criarMateriais({ texturas, clima, mordidas = [], corte = null }:
   comJanelas(materiais.vidro, clima, false)
   comJanelas(materiais.halo, clima, true)
   if (mordidas.length) {
-    comMordidas(materiais.tecido, clima, mordidas)
+    comMordidas(materiais.tecido, clima, mordidas, texturas.manchas)
     comMordidas(materiais.ouro, clima, mordidas)
   }
   return materiais

@@ -23,16 +23,18 @@ import {
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { BAIRROS } from '../../estante/estante'
 import { sorteio, type Planta } from '../planta'
-import { ESCALA, type Ambiente } from './livro'
-import { criarMateriais, VELA } from './materiais'
+import { ESCALA } from './livro'
+import { criarMateriais, VELA, type Ambiente } from './materiais'
+import { estenderCordel, porObjeto } from './objetos'
+import { plantarAraucaria } from './serra'
 import { caixa, extrudar, Pecas } from './pecas'
 import { texturaPlaca } from './texturas'
 
-const FRENTE = 1.75
+export const FRENTE = 1.75
 const FUNDO = -3.6
 const AGUA = -1.05
 const SOBRA = 34
-const FERRO = '#2a1d47'
+const FERRO = '#1f1c1d'
 
 export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Group {
   const { texturas } = ambiente
@@ -42,14 +44,19 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
 
   const calcada = texturas.calcada.clone()
   calcada.repeat.set(total / 2.6, (FRENTE - FUNDO) / 2.6)
+  const molhado = texturas.manchas.clone()
+  molhado.repeat.set(total / 7, 0.8)
   const piso = new Mesh(
     new PlaneGeometry(total, FRENTE - FUNDO).rotateX(-Math.PI / 2),
     new MeshStandardMaterial({
-      color: '#a493c4',
+      color: '#8b8176',
       map: calcada,
       bumpMap: calcada,
       bumpScale: 2.2,
-      roughness: 0.85,
+      // Choveu há pouco: as poças pegam a luz dos lampiões.
+      roughness: 0.95,
+      roughnessMap: molhado,
+      metalness: 0.08,
     }),
   )
   piso.position.set(meio, 0, (FRENTE + FUNDO) / 2)
@@ -60,7 +67,7 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
   const muro = new Mesh(
     new PlaneGeometry(total, 1.4),
     new MeshStandardMaterial({
-      color: '#8f7db8',
+      color: '#7d746b',
       map: tijolos,
       bumpMap: tijolos,
       bumpScale: 2.4,
@@ -74,7 +81,7 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
   const pecas = new Pecas()
   const PEDRA = 1.3
   for (let i = 0, x = meio - total / 2; x < meio + total / 2; x += PEDRA, i++) {
-    const tom = new Color('#c9b8df').multiplyScalar(0.82 + 0.18 * sorteio(`guia${String(i)}`))
+    const tom = new Color('#a89c8c').multiplyScalar(0.82 + 0.18 * sorteio(`guia${String(i)}`))
     pecas.por('tinta', caixa(PEDRA - 0.03, 0.17, 0.36), `#${tom.getHexString()}`, {
       x: x + PEDRA / 2,
       y: -0.045,
@@ -87,7 +94,7 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
           y: 0.17,
           z: FRENTE - 0.12,
         })
-        .por('ouro', new CylinderGeometry(0.1, 0.1, 0.04, 12), '#d9a95c', {
+        .por('tinta', new CylinderGeometry(0.1, 0.1, 0.04, 12), '#8d6a3a', {
           x,
           y: 0.31,
           z: FRENTE - 0.12,
@@ -104,12 +111,21 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
 
   quadras.forEach(({ x, largura: l, obras }, i) => {
     const inicio = x * ESCALA
-    const fim = inicio + l * ESCALA
-    if (i > 0) plantarArvore(pecas, inicio - 0.75, -1.7, `arvore${String(i)}`)
-    if (obras.length === 0) abrirTerreno(pecas, (inicio + fim) / 2)
+    if (obras.length === 0) abrirTerreno(pecas, inicio + (l * ESCALA) / 2)
+    const arvore = inicio - 0.78
+    const alto = 5.3 + 1.2 * sorteio(`alto${String(i)}`)
+    plantarAraucaria(pecas, arvore, -2.7, alto, `araucaria${String(i)}`)
+    porObjeto(pecas, i, inicio - (i === 1 ? 1.35 : 1.15), i === 1 ? -0.2 : 0.55)
+    if (i > 0) {
+      estenderCordel(
+        pecas,
+        new Vector3(inicio - 0.5, 1.95, 1.05),
+        new Vector3(arvore + 0.08, 2.35, -2.6),
+        `cordel${String(i)}`,
+      )
+    }
   })
-  plantarArvore(pecas, -1.3, -1.9, 'ponta-a')
-  plantarArvore(pecas, largura * ESCALA + 1.2, -1.9, 'ponta-b')
+  plantarAraucaria(pecas, largura * ESCALA + 1.6, -2.4, 5.9, 'ponta')
   grupo.add(pecas.montar(criarMateriais(ambiente)))
 
   for (const { bairro, x, largura: l } of quadras) {
@@ -122,38 +138,13 @@ export function criarRua({ largura, quadras }: Planta, ambiente: Ambiente): Grou
         roughness: 0.25,
         emissive: '#ffffff',
         emissiveMap: mapa,
-        emissiveIntensity: 0.32,
+        emissiveIntensity: 0.1,
       }),
     )
     placa.position.set((x + l / 2) * ESCALA, -0.45, FRENTE + 0.03)
     grupo.add(placa)
   }
   return grupo
-}
-
-function plantarArvore(pecas: Pecas, x: number, z: number, semente: string) {
-  const s = (nota: string) => sorteio(semente + nota)
-  const alto = 1.25 + 0.5 * s('alto')
-  pecas.por('tinta', new CylinderGeometry(0.06, 0.12, alto, 8), '#6b3f3a', { x, y: alto / 2, z })
-  pecas.por('tinta', new TorusGeometry(0.36, 0.05, 6, 18), '#cbb9dd', {
-    giroX: Math.PI / 2,
-    x,
-    y: 0.05,
-    z,
-  })
-  for (let i = 0; i < 5; i++) {
-    const raio = 0.4 + 0.26 * s(`r${String(i)}`)
-    const volta = (i * Math.PI * 2) / 5
-    const afasta = i === 0 ? 0 : 0.34
-    const copa = new IcosahedronGeometry(raio, 1)
-    copa.computeVertexNormals()
-    pecas.por('tinta', copa, ['#3f8f74', '#357f70', '#58a676'][i % 3], {
-      x: x + Math.cos(volta) * afasta,
-      y: alto + 0.3 + (i === 0 ? 0.42 : 0.24 * s(`y${String(i)}`)),
-      z: z + Math.sin(volta) * afasta,
-      sombra: (_, y) => 0.62 + 0.42 * Math.min(1, Math.max(0, (y - alto + 0.1) / 1.2)),
-    })
-  }
 }
 
 /** Terreno à espera do primeiro livro do bairro. */
@@ -208,7 +199,8 @@ export function criarPostes(posicoes: number[], ambiente: Ambiente) {
         y: 2.15,
         z,
         sorte: 0,
-        sombra: () => 1.35,
+        quadro: [x - 9, 0, 18, 6.6],
+        sombra: () => 1.6,
       })
       .por('tinta', new ConeGeometry(0.24, 0.2, 6), FERRO, { x, y: 2.43, z })
       .por('ouro', new SphereGeometry(0.035, 8, 8), '#d9a95c', { x, y: 2.55, z })
@@ -229,70 +221,13 @@ export function criarPostes(posicoes: number[], ambiente: Ambiente) {
     }
     // Só alguns postes iluminam de fato; muitas luzes pesam no celular.
     if (luzes.length < 5) {
-      const luz = new PointLight('#ff9d3c', 9, 6.5, 1.7)
+      const luz = new PointLight('#ff9438', 11, 7.5, 1.6)
       luz.position.set(x, 2.1, z + 0.35)
       luzes.push(luz)
       grupo.add(luz)
     }
   }
   grupo.add(pecas.montar(criarMateriais(ambiente)))
-  return grupo
-}
-
-/** Outros quarteirões ao longe, feitos dos mesmos livros. */
-export function criarHorizonte(largura: number, ambiente: Ambiente): Group {
-  const grupo = new Group()
-  const materiais = criarMateriais(ambiente)
-  const camadas = [
-    { z: -11, alto: 1.5, varia: 2.6, cor: '#6a5aa8' },
-    { z: -19, alto: 1.9, varia: 3.9, cor: '#7a68b8' },
-    { z: -30, alto: 2.4, varia: 5.4, cor: '#8a78c8' },
-  ]
-  camadas.forEach(({ z, alto, varia, cor }, camada) => {
-    const pecas = new Pecas()
-    const margem = 14 - z * 0.8
-    for (let i = 0, x = -margem; x < largura + margem; i++) {
-      const s = (nota: string) => sorteio(`fundo${String(camada)}${nota}${String(i)}`)
-      const l = 0.8 + 0.8 * s('l') + camada * 0.25
-      const a = alto + varia * s('a') ** 1.5
-      const centro = x + l / 2
-      const tom = `#${new Color(cor).multiplyScalar(0.7 + 0.5 * s('c')).getHexString()}`
-      pecas.por('tinta', caixa(l, a, 1.6), tom, { x: centro, y: a / 2, z })
-      const tipo = s('t')
-      if (tipo < 0.35) {
-        const cone = new ConeGeometry(l * 0.72, l * (0.6 + s('h')), 4).rotateY(Math.PI / 4)
-        pecas.por('tinta', cone, tom, { x: centro, y: a + (l * (0.6 + s('h'))) / 2, z })
-      } else if (tipo < 0.6) {
-        pecas.por('tinta', new SphereGeometry(l / 2, 14, 8), tom, { x: centro, y: a, z })
-      } else {
-        pecas.por('tinta', caixa(l + 0.16, 0.14, 1.76), tom, { x: centro, y: a, z })
-      }
-      for (let y = 0.7, k = 0; y < a - 0.4; y += 0.55, k++) {
-        for (const coluna of [-0.27, 0, 0.27]) {
-          const sorte = s(`j${String(k)}${String(coluna)}`)
-          if (sorte > 0.4) continue
-          pecas.por('vidro', new PlaneGeometry(0.11, 0.2), '#ffb35a', {
-            x: centro + coluna * l,
-            y,
-            z: z + 0.81,
-            sorte: sorte * 2.4,
-          })
-        }
-      }
-      x += l + (s('v') < 0.3 ? 0.7 : 0.05)
-    }
-    const malhas = pecas.montar(materiais)
-    malhas.traverse((no) => {
-      no.castShadow = no.receiveShadow = false
-    })
-    grupo.add(malhas)
-  })
-  const chao = new Mesh(
-    new PlaneGeometry(largura + 120, 40).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({ color: '#3a2c6a', roughness: 1 }),
-  )
-  chao.position.set(largura / 2, -0.06, FUNDO - 20)
-  grupo.add(chao)
   return grupo
 }
 
@@ -347,7 +282,12 @@ export function criarRio(largura: number, tempo: IUniform<number>, resolucao: nu
   rio.rotation.x = -Math.PI / 2
   rio.position.set(largura / 2, AGUA, FRENTE + 13)
   const tom = material.uniforms['uTom']?.value as Color
-  return { rio, tom }
+  const espelho = { vez: true }
+  const espelhar = rio.onBeforeRender.bind(rio)
+  rio.onBeforeRender = (...quadro) => {
+    if (espelho.vez) espelhar(...quadro)
+  }
+  return { rio, tom, espelho }
 }
 
 /** Barquinho dobrado com uma página. */
@@ -392,7 +332,7 @@ export function criarBarquinho(): Mesh {
   return barco
 }
 
-const NOITE = '#171030'
+const NOITE = '#141113'
 
 export function criarGato(ambiente: Ambiente) {
   const grupo = new Group()

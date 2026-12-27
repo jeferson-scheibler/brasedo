@@ -1,9 +1,9 @@
 :root {
-  --noite: #120d2b;
-  --fundo: #1a1340;
+  --noite: #100d0c;
+  --fundo: #1b1614;
   --claro: #fff4e4;
-  --suave: #b9aed8;
-  --traco: #43377a;
+  --suave: #b5a797;
+  --traco: #51443a;
   --brasa: #ff6a21;
   --vela: #ffc65c;
   color-scheme: dark;
@@ -94,8 +94,8 @@ button {
 }
 
 .principal:disabled {
-  background: #2a2158;
-  box-shadow: inset 0 -5px #221a4a;
+  background: #2a221e;
+  box-shadow: inset 0 -5px #1f1916;
   color: var(--suave);
   font-weight: 500;
   cursor: default;
@@ -140,41 +140,41 @@ header svg {
 
 .cena {
   --rolagem: 0;
-  --longe: #1f2a5c;
-  --meio: #171c48;
-  --rio: #1d2a63;
+  --longe: #1d3742;
+  --meio: #12242c;
+  --rio: #16303c;
   --sombra: 0.42;
   position: relative;
   height: clamp(300px, 43svh, 560px);
   overflow: hidden;
-  background: #0a1030;
+  background: #03070d;
 }
 
 [data-fogo='1'] .cena {
-  --longe: #37295f;
-  --meio: #25194b;
-  --rio: #3b2a6d;
+  --longe: #3b5258;
+  --meio: #22353a;
+  --rio: #2d474e;
   --sombra: 0.32;
 }
 
 [data-fogo='2'] .cena {
-  --longe: #582a66;
-  --meio: #371a4e;
-  --rio: #6b2f70;
+  --longe: #6d655b;
+  --meio: #3c3f3a;
+  --rio: #6a5c4e;
   --sombra: 0.22;
 }
 
 [data-fogo='3'] .cena {
-  --longe: #7c2c5b;
-  --meio: #4b1a47;
-  --rio: #9c3b61;
+  --longe: #96754f;
+  --meio: #4f4a38;
+  --rio: #8c6a48;
   --sombra: 0.12;
 }
 
 [data-fogo='4'] .cena {
-  --longe: #a1373f;
-  --meio: #5f1c3e;
-  --rio: #d9573a;
+  --longe: #b98d5c;
+  --meio: #5c5738;
+  --rio: #b07f4c;
   --sombra: 0;
 }
 
@@ -188,23 +188,23 @@ header svg {
 }
 
 .ceu-0 {
-  background: linear-gradient(#0a1030, #1b2a68 55%, #41559c 82%);
+  background: linear-gradient(#03070d, #0b1c2a 55%, #1f3f50 82%);
 }
 
 .ceu-1 {
-  background: linear-gradient(#120d36, #3b2375 50%, #8450a0 82%);
+  background: linear-gradient(#07111b, #17313f 50%, #46646b 82%);
 }
 
 .ceu-2 {
-  background: linear-gradient(#1a0d3b, #652a80 48%, #d25a86 82%);
+  background: linear-gradient(#0f1e2a, #3a5059 48%, #b98a68 82%);
 }
 
 .ceu-3 {
-  background: linear-gradient(#260e3d, #8e2d6e 45%, #f27a55 80%);
+  background: linear-gradient(#142f42, #56707a 45%, #e6a262 80%);
 }
 
 .ceu-4 {
-  background: linear-gradient(#3a1040, #b8324f 38%, #ff8a3c 66%, #ffd36b 84%);
+  background: linear-gradient(#1f4a68, #7f9aa0 38%, #f0a860 66%, #ffc682 84%);
 }
 
 /* Maquete: o céu em CSS aparece até a cena abrir. */
@@ -379,7 +379,7 @@ header svg {
 }
 
 .moldura {
-  fill: #2a1238;
+  fill: #241a15;
   stroke: #f6cf80;
   stroke-width: 2.4;
 }
@@ -401,7 +401,7 @@ header svg {
 
 .caixilho {
   fill: none;
-  stroke: #2a1238;
+  stroke: #241a15;
   stroke-width: 1.2;
 }
 
@@ -452,31 +452,31 @@ header svg {
 }
 
 .poste {
-  fill: #1b1236;
+  fill: #1c1815;
 }
 
 .gato {
-  fill: #140d2c;
+  fill: #141113;
 }
 
 .rabo {
   fill: none;
-  stroke: #140d2c;
+  stroke: #141113;
   stroke-width: 3;
   stroke-linecap: round;
 }
 
 .cais {
-  fill: #55467f;
+  fill: #4d4038;
 }
 
 .cais-borda {
-  fill: #8d7bb5;
+  fill: #a89c8c;
 }
 
 .pedras {
   fill: none;
-  stroke: #43366b;
+  stroke: #3a332d;
   stroke-width: 1.4;
 }
 
@@ -699,7 +699,7 @@ main {
   min-height: 44px;
   padding: 0 0.9rem;
   border-radius: 12px;
-  background: #2a2158;
+  background: #2a221e;
   color: var(--suave);
   cursor: pointer;
   transition:
@@ -723,13 +723,13 @@ main {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #2a2158;
+  background: #2a221e;
   font-size: 1.75rem;
   line-height: 1;
 }
 
 .contador button:hover:not(:disabled) {
-  background: #392d73;
+  background: #3a2f29;
 }
 
 .contador button:disabled {
@@ -791,7 +791,7 @@ main {
       90deg,
       var(--brasa),
       var(--vela) calc(var(--preenchido) * 100%),
-      #3a2f70 calc(var(--preenchido) * 100%)
+      #40352d calc(var(--preenchido) * 100%)
     );
 }
 
@@ -804,7 +804,7 @@ main {
       90deg,
       var(--brasa),
       var(--vela) calc(var(--preenchido) * 100%),
-      #3a2f70 calc(var(--preenchido) * 100%)
+      #40352d calc(var(--preenchido) * 100%)
     );
 }
 
@@ -854,7 +854,7 @@ main {
 }
 
 .fundo {
-  fill: #251c50;
+  fill: #221b18;
   stroke: var(--traco);
   stroke-width: 3;
   transition: fill 0.6s;
@@ -867,7 +867,7 @@ main {
 }
 
 .soleira {
-  stroke: #6657a3;
+  stroke: #6d5c4d;
   stroke-width: 5;
 }
 
@@ -918,7 +918,7 @@ legend {
   border: 2px solid transparent;
   border-radius: 12px;
   outline: 0;
-  background: #2a2158;
+  background: #2a221e;
   color: var(--claro);
   font-size: 1.125rem;
   font-weight: 400;
@@ -954,15 +954,15 @@ fieldset label {
   min-height: 8.25rem;
   padding: 0.9rem 4.6rem 0.8rem 0.9rem;
   border-radius: 18px 18px 6px 6px;
-  background: linear-gradient(#251c50, #372a72);
-  box-shadow: inset 0 -6px #55467f;
+  background: linear-gradient(#221b18, #2f2520);
+  box-shadow: inset 0 -6px #4d4038;
   font-size: 0.875rem;
   line-height: 1.3;
   cursor: pointer;
 }
 
 fieldset label:has(:checked) {
-  background: linear-gradient(#8e2d6e, #f27a55);
+  background: linear-gradient(#7d3220, #c65a2c);
   box-shadow:
     inset 0 -6px var(--vela),
     0 0 0 3px var(--vela);
@@ -1001,7 +1001,7 @@ fieldset strong {
 }
 
 .lista li + li {
-  border-top: 1px solid #2f2560;
+  border-top: 1px solid #2e2622;
 }
 
 .lista button,
@@ -1010,14 +1010,14 @@ fieldset strong {
   min-height: 44px;
   padding: 0 1rem;
   border-radius: 12px;
-  background: #2a2158;
+  background: #2a221e;
   font-weight: 500;
 }
 
 .lista button:hover,
 .arquivo:hover,
 .copia button:hover {
-  background: #392d73;
+  background: #3a2f29;
 }
 
 .lombada {
@@ -1053,13 +1053,13 @@ progress {
   margin: 0.45rem 0 0.35rem;
   border: 0;
   border-radius: 3px;
-  background: #3a2f70;
+  background: #40352d;
   appearance: none;
 }
 
 progress::-webkit-progress-bar {
   border-radius: 3px;
-  background: #3a2f70;
+  background: #40352d;
 }
 
 progress::-webkit-progress-value {
@@ -1122,7 +1122,7 @@ nav {
   left: 0;
   justify-content: center;
   padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom));
-  border-top: 1px solid #2f2560;
+  border-top: 1px solid #2e2622;
   background: var(--noite);
 }
 

@@ -2,7 +2,6 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
-  Color,
   DirectionalLight,
   Fog,
   Group,
@@ -18,6 +17,7 @@ import {
   SpriteMaterial,
   Vector2,
   Vector3,
+  type IUniform,
   type Texture,
   type WebGLRenderer,
 } from 'three'
@@ -27,20 +27,26 @@ import {
   criarBarquinho,
   criarCoruja,
   criarGato,
-  criarHorizonte,
   criarMorda,
   criarPostes,
   criarRio,
   criarRua,
+  FRENTE,
 } from './cenario'
 import { criarCeu, tomDoCeu } from './ceu'
+import { criarLeitor, soltarPaginas } from './objetos'
+import { criarCapim, criarSerra } from './serra'
 import { criarLivro, ESCALA, type LivroEmPe } from './livro'
 import { criarTexturas, type Clima } from './materiais'
 
-export type Pintor = Pick<
-  WebGLRenderer,
-  'render' | 'setSize' | 'setPixelRatio' | 'dispose' | 'shadowMap'
->
+export type Pintor = Pick<WebGLRenderer, 'setSize' | 'setPixelRatio' | 'dispose'> & {
+  render: (cena: Scene, camera: PerspectiveCamera) => void
+  shadowMap?: { autoUpdate: boolean; needsUpdate: boolean }
+  /** Recursos de lente, quando houver. */
+  sol?: Vector3
+  forcaDoSol?: number
+  foco?: number
+}
 
 export interface EstadoDaCidade {
   planta: Planta
@@ -54,16 +60,20 @@ export interface EstadoDaCidade {
 
 export interface OpcoesDoPalco {
   pintor: Pintor
+  /** Relógio partilhado com a lente. */
+  tempo?: IUniform<number>
+  /** Abre com a câmera junto ao leitor. */
+  abertura?: boolean
   reflexo?: Texture | null
   /** Sem movimento próprio, para quem prefere menos animação. */
   parado?: boolean
   resolucaoDoRio?: number
 }
 
-const ABERTURA = 26
+const ABERTURA = 24
 const ALTURA_VISIVEL = 10.4
 const GIRO = 0.36
-const SUBIDA = 0.13
+const SUBIDA = 0.085
 const FAGULHAS = 60
 const suave = (atual: number, alvo: number, passo: number, ritmo: number) =>
   MathUtils.damp(atual, alvo, ritmo, passo)
@@ -71,18 +81,24 @@ const suave = (atual: number, alvo: number, passo: number, ritmo: number) =>
 export class Palco {
   readonly cena = new Scene()
   readonly camera = new PerspectiveCamera(ABERTURA, 1, 0.5, 160)
-  readonly clima: Clima = { acesas: { value: 0 }, roida: { value: 0 }, tempo: { value: 0 } }
+  readonly clima: Clima
   livros: LivroEmPe[] = []
   escolhido: string | null = null
 
   readonly #pintor: Pintor
   readonly #parado: boolean
   readonly #texturas = criarTexturas()
-  readonly #ceu = criarCeu(this.#texturas)
+  readonly #ceu
+  readonly #leitor
+  readonly #paginas = soltarPaginas(16)
+  #serra: ReturnType<typeof criarSerra> | null = null
+  #lugarDoLeitor = 0
+  #entrada = 1
+  #conta = 0
   readonly #sol = new DirectionalLight('#ffffff', 2)
-  readonly #contra = new DirectionalLight('#ffffff', 1.4)
-  readonly #ambiente = new HemisphereLight('#ffffff', '#222222', 1.1)
-  readonly #nevoa = new Fog('#000000', 27, 62)
+  readonly #contra = new DirectionalLight('#ffffff', 2)
+  readonly #ambiente = new HemisphereLight('#ffffff', '#222222', 0.95)
+  readonly #nevoa = new Fog('#000000', 24, 66)
   readonly #coruja
   readonly #morda
   readonly #gato
@@ -110,7 +126,17 @@ export class Palco {
   #densidade = 1
   #lentos = 0
 
-  constructor({ pintor, reflexo = null, parado = false, resolucaoDoRio = 768 }: OpcoesDoPalco) {
+  constructor({
+    pintor,
+    tempo = { value: 0 },
+    abertura = false,
+    reflexo = null,
+    parado = false,
+    resolucaoDoRio = 640,
+  }: OpcoesDoPalco) {
+    this.clima = { acesas: { value: 0 }, roida: { value: 0 }, tempo }
+    this.#ceu = criarCeu(this.#texturas, tempo)
+    this.#entrada = abertura && !parado ? 0 : 1
     this.#pintor = pintor
     this.#parado = parado
     this.#resolucao = resolucaoDoRio
@@ -118,6 +144,7 @@ export class Palco {
     this.#coruja = criarCoruja(ambiente)
     this.#morda = criarMorda(ambiente)
     this.#gato = criarGato(ambiente)
+    this.#leitor = criarLeitor(ambiente)
     this.#fagulhas = new Points(
       new BufferGeometry().setAttribute(
         'position',
@@ -136,7 +163,7 @@ export class Palco {
 
     this.cena.fog = this.#nevoa
     this.cena.environment = reflexo
-    this.cena.environmentIntensity = 0.45
+    this.cena.environmentIntensity = 0.3
     this.#sol.castShadow = true
     this.#sol.shadow.mapSize.set(2048, 2048)
     this.#sol.shadow.bias = -0.0006
@@ -157,6 +184,8 @@ export class Palco {
       this.#coruja.grupo,
       this.#morda.grupo,
       this.#gato.grupo,
+      this.#leitor,
+      this.#paginas.malha,
       this.#barco,
       this.#fumaca,
       this.#fagulhas,
@@ -204,6 +233,8 @@ export class Palco {
 
   irPara(id: string | undefined) {
     const livro = this.livros.find((candidato) => candidato.id === id)
+    // O leitor senta em frente ao livro da vez.
+    this.#lugarDoLeitor = livro ? livro.grupo.position.x + livro.l / 2 + 0.1 : this.#largura / 2
     this.#xAlvo = livro ? livro.grupo.position.x + 0.25 : this.#largura / 2
     this.#limitar()
   }
@@ -273,7 +304,7 @@ export class Palco {
     if (!largura || !altura) return
     this.camera.aspect = largura / altura
     this.camera.updateProjectionMatrix()
-    this.#densidade = Math.min(2, densidade)
+    this.#densidade = Math.min(1.5, densidade)
     this.#pintor.setPixelRatio(this.#densidade)
     this.#pintor.setSize(largura, altura, false)
     this.#limitar()
@@ -282,11 +313,23 @@ export class Palco {
 
   /** Troca nitidez por fluidez quando o aparelho não acompanha. */
   #aliviar(passo: number) {
-    this.#lentos = passo > 0.03 ? this.#lentos + 1 : Math.max(0, this.#lentos - 1)
+    this.#lentos = passo > 0.038 ? this.#lentos + 1 : Math.max(0, this.#lentos - 1)
     if (this.#lentos < 50 || this.#densidade <= 0.8) return
     this.#lentos = 0
     this.#densidade *= 0.8
     this.#pintor.setPixelRatio(this.#densidade)
+  }
+
+  /** Sombra e reflexo custam caro e mudam devagar: um quadro para cada. */
+  #revezar() {
+    const { shadowMap } = this.#pintor
+    const par = this.#conta++ % 2 === 0
+    const tudo = this.#parado || this.#conta < 3
+    if (shadowMap) {
+      shadowMap.autoUpdate = false
+      shadowMap.needsUpdate = tudo || par
+    }
+    if (this.#rio) this.#rio.espelho.vez = tudo || !par
   }
 
   /** Avança a cena e desenha, se algo mudou. */
@@ -304,6 +347,7 @@ export class Palco {
       this.#pintarClima()
       mexeu = true
     }
+    this.#entrada = Math.min(1, this.#entrada + passo / 4.2)
     const antes = this.#x + this.#zoom
     this.#x = suave(this.#x, this.#xAlvo, passo, 6)
     this.#zoom = suave(this.#zoom, this.escolhido ? 0.74 : 1, passo, 4)
@@ -314,6 +358,7 @@ export class Palco {
 
     this.#posicionarCamera()
     this.#animar(tempo, passo)
+    this.#revezar()
     this.#pintor.render(this.cena, this.camera)
     return true
   }
@@ -355,13 +400,16 @@ export class Palco {
     const postes = quadras.map(({ x }) => (x - 27) * ESCALA)
     if (ultima) postes.push((ultima.x + ultima.largura + 26) * ESCALA)
     this.#rio = criarRio(this.#largura, this.clima.tempo, this.#resolucao)
+    this.#serra = criarSerra(this.#largura, this.#texturas)
     this.#cenario = new Group().add(
       criarRua(planta, ambiente),
       criarPostes(postes, ambiente),
-      criarHorizonte(this.#largura, ambiente),
+      this.#serra.grupo,
+      criarCapim(this.#largura),
       this.#rio.rio,
     )
     this.cena.add(this.#cenario)
+    this.#leitor.position.set(this.#lugarDoLeitor, 0.04, FRENTE - 0.2)
     this.#gato.grupo.position.set(((quadras[1]?.x ?? 0) + 1) * ESCALA, 0, 0.95)
     this.#gato.grupo.rotation.y = 0.25
     this.#acenderChamines()
@@ -377,7 +425,7 @@ export class Palco {
         const nuvem = new Sprite(
           new SpriteMaterial({
             map: this.#texturas.brilho,
-            color: '#d9c9e6',
+            color: '#cfc4b4',
             transparent: true,
             depthWrite: false,
           }),
@@ -391,36 +439,50 @@ export class Palco {
 
   #pintarClima() {
     const tom = tomDoCeu(this.#fogo)
-    this.#ceu.pintar(tom, this.#fogo)
+    const amanhece = this.#ceu.pintar(tom, this.#fogo)
+    this.#pintor.forcaDoSol = amanhece
+    this.#serra?.pintar(tom)
     this.#nevoa.color.copy(tom.nevoa)
     this.#sol.color.copy(tom.luz)
     this.#sol.intensity = tom.forca
     this.#contra.color.copy(tom.contra)
-    this.#ambiente.color.copy(tom.meio).lerp(new Color('#ffffff'), 0.6)
+    this.#ambiente.color.copy(tom.meio).lerp(tom.luz, 0.4)
     this.#ambiente.groundColor.copy(tom.chao)
-    this.#rio?.tom.copy(tom.meio).multiplyScalar(0.55)
+    this.#rio?.tom.copy(tom.meio).multiplyScalar(0.4)
   }
 
   #posicionarCamera() {
-    const distancia = (ALTURA_VISIVEL / 2 / Math.tan(MathUtils.degToRad(ABERTURA / 2))) * this.#zoom
-    const giro = GIRO + this.#inclina.x * 0.16
-    const subida = SUBIDA + this.#inclina.y * 0.05
-    const alvoY = 2.72 - (1 - this.#zoom) * 0.4
+    // A abertura começa baixa, junto ao leitor, e recua até mostrar a rua.
+    const t = this.#entrada
+    const recuo = t * t * (3 - 2 * t)
+    const quadro = ALTURA_VISIVEL * this.#zoom * MathUtils.lerp(0.36, 1, recuo)
+    const distancia = quadro / 2 / Math.tan(MathUtils.degToRad(ABERTURA / 2))
+    const tempo = this.clima.tempo.value
+    const giro = GIRO + this.#inclina.x * 0.16 + Math.sin(tempo * 0.21) * 0.006
+    const subida = SUBIDA + this.#inclina.y * 0.04 + Math.sin(tempo * 0.33) * 0.003
+    const x = MathUtils.lerp(this.#lugarDoLeitor, this.#x, recuo)
+    const alvoY = MathUtils.lerp(1.05, 2.72 - (1 - this.#zoom) * 0.4, recuo)
     this.camera.position.set(
-      this.#x + Math.sin(giro) * Math.cos(subida) * distancia,
+      x + Math.sin(giro) * Math.cos(subida) * distancia,
       alvoY + Math.sin(subida) * distancia,
       Math.cos(giro) * Math.cos(subida) * distancia,
     )
-    this.camera.lookAt(this.#x, alvoY, 0)
+    this.camera.lookAt(x, alvoY, 0)
+    this.#pintor.foco = distancia
     this.#ceu.grupo.position.x = this.#x
     this.#ceu.grupo.rotation.y = GIRO
-    this.#sol.position.set(this.#x + 7, 12, 13)
+    this.#ceu.grupo.updateMatrixWorld()
+    this.#pintor.sol?.setFromMatrixPosition(this.#ceu.sol.matrixWorld)
+    this.#sol.position.set(this.#x - 13, 8.5, 9)
     this.#sol.target.position.set(this.#x, 1.5, -1)
-    this.#contra.position.set(this.#x - 9, 7, -12)
+    this.#contra.position.set(this.#x - 7, 6, -14)
     this.#contra.target.position.set(this.#x, 2, 0)
   }
 
   #animar(tempo: number, passo: number) {
+    this.#leitor.position.x = this.#lugarDoLeitor
+    this.#serra?.animar(tempo)
+    this.#paginas.animar(tempo, this.#x, ALTURA_VISIVEL * this.camera.aspect)
     const { grupo: coruja, asas } = this.#coruja
     const { grupo: morda, asas: mantos } = this.#morda
     const ameaca = this.clima.roida.value

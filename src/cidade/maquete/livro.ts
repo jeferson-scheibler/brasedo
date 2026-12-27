@@ -16,7 +16,15 @@ import {
 } from 'three'
 import { sorteio, type Construcao } from '../planta'
 import { corDoLivro } from '../Predio'
-import { comMordidas, criarMateriais, VELA, type Clima, type Texturas } from './materiais'
+import {
+  comMordidas,
+  criarMateriais,
+  VELA,
+  type Ambiente,
+  type Clima,
+  type Texturas,
+} from './materiais'
+import { silhuetaLendo, subirHera } from './objetos'
 import {
   arco,
   caixa,
@@ -37,8 +45,8 @@ export const ESCALA = 1 / 40
 const PASTA = 0.075
 const TERREO = 38 * ESCALA
 const SOTAO = 42 * ESCALA
-const OURO = '#f3c56c'
-const PEDRA = '#efdcbb'
+const OURO = '#d9a955'
+const PEDRA = '#d8c6a6'
 const FLORES = ['#ff7a8a', '#ffd166', '#f4f1ff', '#ff9a52']
 
 export interface LivroEmPe {
@@ -74,13 +82,29 @@ function janela(
     .por('vidro', extrudar(arco(l, a), 0.005), VELA, {
       ...em(0.008),
       sorte,
-      sombra: (_, py) => 0.75 + (0.75 * (y + a - py)) / a,
+      quadro: [x - l / 2, y, l, a],
     })
     .por('tinta', extrudar(molduraArco(l, a, 0.035), 0.05), PEDRA, em(0))
     .por('tinta', caixa(0.018, a, 0.02), '#4a2338', em(0.022, 0, a / 2))
     .por('tinta', caixa(l, 0.018, 0.02), '#4a2338', em(0.022, 0, a * 0.52))
     .por('tinta', caixa(l + 0.13, 0.04, 0.11), PEDRA, em(0.045, 0, -0.02))
     .por('halo', new PlaneGeometry(l * 3.6, a * 2.3), VELA, { ...em(0.09, 0, a / 2), sorte })
+  // Cortinas entreabertas e, às vezes, alguém lendo.
+  const s = sorteio(`${String(sorte)}cortina`)
+  if (s < 0.7) {
+    for (const lado of [-1, 1]) {
+      const pano = caixa(l * (0.14 + 0.14 * s), a * 0.94, 0.012)
+      pecas.por('tinta', pano, ['#8c5a44', '#5f6d5c', '#a98a5c'][Math.floor(s * 4.2)], {
+        ...em(0.014, lado * l * 0.41, a * 0.47),
+        sombra: (px) => 0.7 + 0.3 * Math.sin(px * 130),
+      })
+    }
+  }
+  if (s > 0.55 && l > 0.3) {
+    const pessoa = extrudar(silhuetaLendo(), 0.004)
+    pessoa.scale(l * 2.7, l * 2.7, 1)
+    pecas.por('tinta', pessoa, '#241612', em(0.013))
+  }
   if (floreira === undefined) return
   pecas.por('tinta', caixa(l + 0.08, 0.085, 0.09), '#7b4030', em(0.12, 0, -0.07))
   for (let i = 0; i < 6; i++) {
@@ -185,7 +209,7 @@ function construirCorpo(obra: Construcao, l: number, a: number, p: number) {
   const corpo = new Pecas()
   const sorte = (nome: string) => 0.95 * sorteio(livro.id + nome)
 
-  const pano = `#${new Color(cor).lerp(new Color('#6a4a5a'), 0.16).getHexString()}`
+  const pano = `#${new Color(cor).lerp(new Color('#5a4a3c'), livro.bairro === 'minuano' ? 0.12 : 0.3).getHexString()}`
   corpo.por('tecido', capa(l, a, p, PASTA), pano, {
     sombra: (_, y, z) =>
       (0.5 + 0.5 * Math.min(1, y / 0.9)) *
@@ -243,14 +267,21 @@ function construirCorpo(obra: Construcao, l: number, a: number, p: number) {
       }
     }
   })
+  const heras = sorteio(`${livro.id}hera`)
+  const [direita, esquerda] = paredes
+  if (heras < 0.75 && direita && esquerda) {
+    subirHera(corpo, direita, 1, a * (0.45 + 0.5 * heras), p * 0.6, livro.id)
+    const quina = new Matrix4().setPosition(l / 2 - 0.03, 0, 0)
+    subirHera(corpo, quina, -1, a * (0.3 + 0.45 * heras), l * 0.3, `${livro.id}f`)
+  }
   return corpo
 }
 
 /** Andaime de canos, com tábuas que somem quando a parede as alcança. */
 function construirAndaime(l: number, a: number, p: number) {
   const grupo = new Group()
-  const cano = new MeshStandardMaterial({ color: '#d99a5b', roughness: 0.6 })
-  const tabua = new MeshStandardMaterial({ color: '#f0c48d', roughness: 0.85 })
+  const cano = new MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.8 })
+  const tabua = new MeshStandardMaterial({ color: '#b08a5e', roughness: 0.9 })
   const m = l / 2 + 0.15
   const frente = 0.36
   const alto = a + 0.35
@@ -315,11 +346,6 @@ function construirPavio(texturas: Texturas, clima: Clima) {
   return pecas.montar(criarMateriais({ texturas, clima }))
 }
 
-export interface Ambiente {
-  texturas: Texturas
-  clima: Clima
-}
-
 export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): LivroEmPe {
   const { livro, x } = obra
   const l = obra.largura * ESCALA
@@ -359,7 +385,7 @@ export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): Liv
     roughness: 0.45,
     emissive: '#fff0c9',
     emissiveMap: mapa,
-    emissiveIntensity: 0.5,
+    emissiveIntensity: 0.3,
     visible: mapa !== null,
   })
   comMordidas(gravacao, clima, mordidas)
@@ -368,9 +394,9 @@ export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): Liv
   grupo.add(titulo)
 
   const fantasma = new MeshBasicMaterial({
-    color: '#ffe2b8',
+    color: '#d9b98c',
     transparent: true,
-    opacity: 0.13,
+    opacity: 0.045,
     depthWrite: false,
     clippingPlanes: [sobra],
   })

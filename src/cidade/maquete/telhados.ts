@@ -28,7 +28,7 @@ interface Medidas {
   sorte: number
 }
 
-const OURO = '#f0c065'
+const OURO = '#d3a350'
 
 function clarao(pecas: Pecas, tamanho: number, x: number, y: number, z: number, sorte: number) {
   pecas.por('halo', new PlaneGeometry(tamanho, tamanho), VELA, { x, y, z, sorte })
@@ -53,13 +53,13 @@ function livroAberto(pecas: Pecas, { l, p, cor, sorte }: Medidas): Telhado {
       z: meio,
     })
     pecas.por('folhas', caixa(agua - 0.1, 0.13, fundo - 0.1), '#ffffff', camada(0.03))
-    pecas.por('tinta', caixa(agua, 0.05, fundo), '#7c2438', camada(0.12))
+    pecas.por('tinta', caixa(agua, 0.05, fundo), '#6b2a22', camada(0.12))
     for (const z of [-fundo / 2 + 0.12, fundo / 2 - 0.12]) {
       const filete = camada(0.147)
       pecas.por('ouro', caixa(agua - 0.16, 0.012, 0.025), OURO, { ...filete, z: meio + z })
     }
   }
-  pecas.por('tinta', new CylinderGeometry(0.085, 0.085, fundo, 12), '#7c2438', {
+  pecas.por('tinta', new CylinderGeometry(0.085, 0.085, fundo, 12), '#6b2a22', {
     giroX: Math.PI / 2,
     y: sobe + 0.09,
     z: meio,
@@ -103,14 +103,14 @@ function torre(pecas: Pecas, { l, p, sorte }: Medidas): Telhado {
   cone.scale((l / 2 + 0.13) * Math.SQRT2, 1, (p / 2 + 0.14) * Math.SQRT2)
   cone.computeVertexNormals()
   const z = -p / 2 + 0.06
-  pecas.por('tinta', cone, '#3a4596', {
+  pecas.por('tinta', cone, '#50707f', {
     z,
     sombra: (_, y) => (Math.floor((y / altura) * FIADAS + 0.02) % 2 ? 1 : 0.8),
   })
   const agua = l * 0.17
   const frente = 0.02
   pecas
-    .por('tecido', extrudar(arco(agua * 1.7, agua * 2.5), 0.5), '#e7d3b4', {
+    .por('tecido', extrudar(arco(agua * 1.7, agua * 2.5), 0.5), '#d3bd95', {
       y: 0.05,
       z: frente - 0.5,
     })
@@ -128,9 +128,9 @@ function cupula(pecas: Pecas, { l, p, sorte }: Medidas): Telhado {
   const altura = l * 0.62
   const z = -p / 2 + 0.05
   const escala = [l / 2 + 0.02, altura, p / 2 + 0.02] as const
-  pecas.por('tinta', laje(l, 0.16, p, 0.03), '#ead2a4')
+  pecas.por('tinta', laje(l, 0.16, p, 0.03), '#d3bd95')
   const casca = new SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)
-  pecas.por('tinta', casca.scale(...escala), '#4d968c', {
+  pecas.por('tinta', casca.scale(...escala), '#5b8574', {
     y: 0.16,
     z,
     sombra: (_, y) => 0.72 + (0.38 * y) / altura,
@@ -142,13 +142,13 @@ function cupula(pecas: Pecas, { l, p, sorte }: Medidas): Telhado {
   }
   const topo = altura + 0.14
   pecas
-    .por('tinta', new CylinderGeometry(0.2, 0.24, 0.07, 10), '#ead2a4', { y: topo + 0.03, z })
+    .por('tinta', new CylinderGeometry(0.2, 0.24, 0.07, 10), '#d3bd95', { y: topo + 0.03, z })
     .por('vidro', new CylinderGeometry(0.115, 0.115, 0.24, 10), VELA, { y: topo + 0.18, z, sorte })
-    .por('tinta', new ConeGeometry(0.21, 0.2, 10), '#3f7f77', { y: topo + 0.4, z })
+    .por('tinta', new ConeGeometry(0.21, 0.2, 10), '#4c7263', { y: topo + 0.4, z })
     .por('ouro', new SphereGeometry(0.04, 10, 8), OURO, { y: topo + 0.53, z })
   for (let i = 0; i < 5; i++) {
     const volta = (i * Math.PI * 2) / 5
-    pecas.por('tinta', new CylinderGeometry(0.018, 0.018, 0.25, 6), '#ead2a4', {
+    pecas.por('tinta', new CylinderGeometry(0.018, 0.018, 0.25, 6), '#d3bd95', {
       x: Math.cos(volta) * 0.14,
       y: topo + 0.18,
       z: z + Math.sin(volta) * 0.14,
@@ -171,7 +171,7 @@ function serra(pecas: Pecas, { l, p, sorte }: Medidas): Telhado {
       new Vector2(largura, altura),
       new Vector2(largura - 0.05, altura),
     ])
-    pecas.por('tinta', extrudar(dente, fundo), '#235e58', { x, z: -fundo + 0.1 })
+    pecas.por('tinta', extrudar(dente, fundo), '#2b4a42', { x, z: -fundo + 0.1 })
     const face = x + largura
     const giroY = Math.PI / 2
     pecas.por('vidro', new PlaneGeometry(fundo - 0.2, altura - 0.14), VELA, {

@@ -31,6 +31,8 @@ export interface Ajuste {
   sombra?: (x: number, y: number, z: number) => number
   /** Quanto fogo é preciso para esta janela acender. */
   sorte?: number
+  /** Retângulo da peça que recebe a textura inteira: x, y, largura, altura. */
+  quadro?: readonly [number, number, number, number]
   /** Eixo ao longo do qual as folhas se empilham. */
   folhas?: 'x' | 'y'
 }
@@ -68,6 +70,10 @@ export class Pecas {
       const py = posicao.getY(i)
       const pz = posicao.getZ(i)
       if (ajuste.curva) posicao.setZ(i, pz + ajuste.curva(px))
+      if (ajuste.quadro) {
+        const [qx, qy, ql, qa] = ajuste.quadro
+        uv.setXY(i, (px - qx) / ql, (py - qy) / qa)
+      }
       if (ajuste.folhas) uv.setXY(i, 0, (ajuste.folhas === 'x' ? px : py) * 3.2)
       const luz = ajuste.sombra?.(px, py, pz) ?? 1
       cores.set([tinta.r * luz, tinta.g * luz, tinta.b * luz], i * 3)

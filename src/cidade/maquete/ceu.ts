@@ -13,61 +13,62 @@ import {
   SphereGeometry,
   AdditiveBlending,
   CircleGeometry,
+  type IUniform,
 } from 'three'
 import { sorteio } from '../planta'
 import type { Texturas } from './materiais'
 
-/** Um clima por dia lido na semana: da noite azul ao céu em brasa. */
+/** Cada dia lido adianta a madrugada: da noite fechada ao sol na serra. */
 const NIVEIS = [
   {
-    topo: '#070c28',
-    meio: '#16245e',
-    base: '#4a63b0',
-    luz: '#a9bcff',
-    forca: 1.5,
-    chao: '#1b2450',
-    nevoa: '#2b3c80',
-    contra: '#4c6dff',
+    topo: '#03070d',
+    meio: '#0b1c2a',
+    base: '#1f3f50',
+    luz: '#9dc4d8',
+    forca: 1.15,
+    chao: '#0a1416',
+    nevoa: '#284655',
+    contra: '#7fb4cf',
   },
   {
-    topo: '#0f0a32',
-    meio: '#3a2378',
-    base: '#9058ac',
-    luz: '#cdb6ff',
-    forca: 1.7,
-    chao: '#2a1b52',
-    nevoa: '#553583',
-    contra: '#9a6cff',
+    topo: '#07111b',
+    meio: '#17313f',
+    base: '#46646b',
+    luz: '#b4cdd4',
+    forca: 1.4,
+    chao: '#0f1b1b',
+    nevoa: '#46626a',
+    contra: '#9fc3cc',
   },
   {
-    topo: '#190b3a',
-    meio: '#6b2a84',
-    base: '#e0628a',
-    luz: '#ffdadd',
-    forca: 2,
-    chao: '#3a1a4d',
-    nevoa: '#93407f',
-    contra: '#ff6fa8',
+    topo: '#0f1e2a',
+    meio: '#3a5059',
+    base: '#b98a68',
+    luz: '#e8c6a4',
+    forca: 1.9,
+    chao: '#162a24',
+    nevoa: '#66706a',
+    contra: '#e0a878',
   },
   {
-    topo: '#260d3f',
-    meio: '#9a2f70',
-    base: '#ff8a55',
-    luz: '#ffdcc0',
-    forca: 2.4,
-    chao: '#4a1d45',
-    nevoa: '#c4556a',
-    contra: '#ff7a5c',
+    topo: '#142f42',
+    meio: '#56707a',
+    base: '#e6a262',
+    luz: '#ffcf98',
+    forca: 2.7,
+    chao: '#1f3829',
+    nevoa: '#8b8570',
+    contra: '#ffb46c',
   },
   {
-    topo: '#3c1046',
-    meio: '#d0404f',
-    base: '#ffc069',
-    luz: '#ffe6c4',
-    forca: 2.35,
-    chao: '#5a2440',
-    nevoa: '#e8795a',
-    contra: '#ff8a3a',
+    topo: '#1f4a68',
+    meio: '#7f9aa0',
+    base: '#ffb562',
+    luz: '#ffd29a',
+    forca: 3.3,
+    chao: '#27482f',
+    nevoa: '#b8ad8e',
+    contra: '#ffc27a',
   },
 ] as const
 
@@ -103,12 +104,13 @@ export function tomDoCeu(fogo: number): Tom {
   }
 }
 
-export function criarCeu(texturas: Texturas) {
+export function criarCeu(texturas: Texturas, tempo: IUniform<number>) {
   const grupo = new Group()
   const cores = {
     topo: { value: new Color() },
     meio: { value: new Color() },
     base: { value: new Color() },
+    tempo,
   }
   const abobada = new Mesh(
     new SphereGeometry(70, 32, 24),
@@ -120,14 +122,27 @@ export function criarCeu(texturas: Texturas) {
       vertexShader:
         'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `
-        uniform vec3 topo; uniform vec3 meio; uniform vec3 base; varying vec3 vDir;
+        uniform vec3 topo; uniform vec3 meio; uniform vec3 base; uniform float tempo; varying vec3 vDir;
         float grao(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float ruido(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(grao(i), grao(i + vec2(1, 0)), f.x), mix(grao(i + vec2(0, 1)), grao(i + 1.), f.x), f.y);
+        }
+        float nuvens(vec2 p) {
+          float soma = 0.; float peso = .5;
+          for (int i = 0; i < 5; i++) { soma += peso * ruido(p); p = p * 2.07 + 3.1; peso *= .5; }
+          return soma;
+        }
         void main() {
-          float h = normalize(vDir).y;
-          vec3 cor = mix(base, meio, smoothstep(.0, .17, h));
-          cor = mix(cor, topo, smoothstep(.13, .42, h));
-          gl_FragColor = vec4(cor + (grao(gl_FragCoord.xy) - .5) / 160., 1.);
-          #include <colorspace_fragment>
+          vec3 dir = normalize(vDir);
+          float h = dir.y;
+          vec3 cor = mix(base, meio, smoothstep(.02, .2, h));
+          cor = mix(cor, topo, smoothstep(.16, .5, h));
+          vec2 p = vec2(atan(dir.x, -dir.z) * 3.2 + tempo * .004, h * 15.);
+          float n = smoothstep(.46, .78, nuvens(p + nuvens(p * .7)));
+          float acesa = smoothstep(.45, .02, h);
+          cor = mix(cor, mix(meio * .8, base * 1.35, acesa), n * .62 * smoothstep(.0, .08, h));
+          gl_FragColor = vec4(cor, 1.);
         }`,
     }),
   )
@@ -190,11 +205,11 @@ export function criarCeu(texturas: Texturas) {
 
   const lua = new Group()
   const disco = new Mesh(
-    new CircleGeometry(2.5, 48),
-    new MeshBasicMaterial({ color: '#fff0cf', fog: false }),
+    new CircleGeometry(1.9, 48),
+    new MeshBasicMaterial({ color: new Color('#e9eef0').multiplyScalar(1.7), fog: false }),
   )
   disco.renderOrder = -7
-  lua.add(claroes('#ffe9c4', 20, 0.42), disco)
+  lua.add(claroes('#bcd8e6', 17, 0.3), disco)
   for (const [x, y, r] of [
     [0.8, 0.95, 0.5],
     [-0.75, -0.5, 0.72],
@@ -203,35 +218,37 @@ export function criarCeu(texturas: Texturas) {
     [0.15, 0.1, 0.2],
   ] as const) {
     const cratera = new Mesh(
-      new CircleGeometry(r, 24),
-      new MeshBasicMaterial({ color: '#e6d0a8', fog: false }),
+      new CircleGeometry(r * 0.76, 24),
+      new MeshBasicMaterial({ color: '#c9d2d4', fog: false }),
     )
-    cratera.position.set(x, y, 0.05)
+    cratera.position.set(x * 0.76, y * 0.76, 0.05)
     cratera.renderOrder = -6
     lua.add(cratera)
   }
 
   const sol = new Group()
   const brasa = new Mesh(
-    new CircleGeometry(5.2, 64),
-    new MeshBasicMaterial({ color: '#ffe0a0', fog: false }),
+    new CircleGeometry(2.7, 64),
+    new MeshBasicMaterial({ color: new Color('#ffdca0').multiplyScalar(2.4), fog: false }),
   )
   brasa.renderOrder = -7
-  sol.add(claroes('#ff8a3a', 46, 0.75), brasa)
+  sol.add(claroes('#ffae5c', 44, 0.6), brasa)
   grupo.add(lua, sol)
 
   return {
     grupo,
-    pintar(tom: Tom, fogo: number) {
+    sol,
+    pintar(tom: Tom, fogo: number): number {
       cores.topo.value.copy(tom.topo)
       cores.meio.value.copy(tom.meio)
       cores.base.value.copy(tom.base)
-      estrelas.material.opacity = Math.max(0.12, 1 - fogo * 0.24)
-      const troca = Math.min(1, Math.max(0, fogo - 3))
-      lua.position.set(5, 11.5 + troca * 20, -56)
+      estrelas.material.opacity = Math.max(0, 1 - fogo * 0.36)
+      const troca = Math.min(1, Math.max(0, fogo - 2.2) / 1.8)
+      lua.position.set(6, 12.5 + troca * 20, -56)
       lua.visible = troca < 1
-      sol.position.set(3, -9 + troca * 15.5, -58)
+      sol.position.set(-6.5, -3 + troca * 9.3, -58)
       sol.visible = troca > 0
+      return troca
     },
   }
 }

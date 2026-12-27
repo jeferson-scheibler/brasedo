@@ -35,7 +35,7 @@ function abrir(mudancas?: Partial<EstadoDaCidade>, parado = false) {
     setSize: vi.fn(),
     setPixelRatio: vi.fn(),
     dispose: vi.fn(),
-    shadowMap: {} as never,
+    shadowMap: { autoUpdate: true, needsUpdate: false },
   }
   const palco = new Palco({ pintor, parado })
   abertos.push(palco)
@@ -112,7 +112,35 @@ describe('Palco', () => {
   it('reduz a nitidez quando os quadros demoram', () => {
     const { palco, pintor } = abrir()
     passar(palco, 3)
-    expect(pintor.setPixelRatio).toHaveBeenLastCalledWith(1.6)
+    expect(pintor.setPixelRatio).toHaveBeenLastCalledWith(expect.closeTo(1.2))
+  })
+
+  it('mantém a nitidez num navegador limitado a 30 quadros', () => {
+    const { palco, pintor } = abrir()
+    for (let i = 0; i < 120; i++) palco.quadro(1 / 30)
+    expect(pintor.setPixelRatio).toHaveBeenLastCalledWith(1.5)
+  })
+
+  it('reveza a sombra entre os quadros', () => {
+    const { palco, pintor } = abrir()
+    passar(palco, 0.2)
+    const vezes = [1, 2, 3, 4].map(() => {
+      palco.quadro(0.016)
+      return pintor.shadowMap.needsUpdate
+    })
+    expect(vezes.filter(Boolean)).toHaveLength(2)
+  })
+
+  it('abre junto ao leitor e recua até a rua inteira', () => {
+    const { pintor } = abrir()
+    const palco = new Palco({ pintor, abertura: true })
+    abertos.push(palco)
+    palco.redimensionar(400, 360, 1)
+    palco.atualizar(estado())
+    palco.quadro(0.016)
+    const perto = palco.camera.position.z
+    passar(palco, 5)
+    expect(palco.camera.position.z).toBeGreaterThan(perto * 2)
   })
 
   it('para de desenhar quando a pessoa prefere menos movimento', () => {

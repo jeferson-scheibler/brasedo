@@ -45,6 +45,41 @@ export const texturaTecido = () =>
     return cinza(Math.round(120 + 90 * fio + 30 * sorteio(`${String(x)},${String(y)}`)))
   })
 
+/** Sala vista da rua: estantes cheias, com a luz mais forte perto da lâmpada. */
+export const texturaSala = () => {
+  const textura = pintar(64, 96, (x, y) => {
+    const prateleira = Math.floor(y / 19)
+    const v = y % 19
+    const livro = Math.floor((x + prateleira * 5) / 5)
+    const s = sorteio(`sala${String(prateleira)}-${String(livro)}`)
+    const cheio = v > 1 && v < 9 + 8 * s
+    const luz = 0.45 + 0.55 * Math.exp(-((x - 32) ** 2 + (y - 66) ** 2) / 900)
+    const tom = v <= 1 ? 0.3 : cheio ? 0.38 + 0.42 * sorteio(`t${String(s)}`) : 1
+    const f = 255 * luz * tom
+    return [Math.min(255, f * 1.05), f * (cheio ? 0.78 : 0.94), f * (cheio ? 0.58 : 0.8), 255]
+  })
+  textura.colorSpace = SRGBColorSpace
+  return textura
+}
+
+/** Manchas largas, para a pedra molhada e o tecido gasto. */
+export const texturaManchas = () => {
+  const LADO = 128
+  const ruido = (x: number, y: number, f: number) => {
+    const [u, v] = [(x / LADO) * f, (y / LADO) * f]
+    const [i, j] = [Math.floor(u), Math.floor(v)]
+    const suave = (t: number) => t * t * (3 - 2 * t)
+    const [a, b] = [suave(u - i), suave(v - j)]
+    const s = (dx: number, dy: number) =>
+      sorteio(`m${String(f)}:${String((i + dx) % f)}:${String((j + dy) % f)}`)
+    return (s(0, 0) * (1 - a) + s(1, 0) * a) * (1 - b) + (s(0, 1) * (1 - a) + s(1, 1) * a) * b
+  }
+  return pintar(LADO, LADO, (x, y) => {
+    const n = 0.5 * ruido(x, y, 4) + 0.3 * ruido(x, y, 9) + 0.2 * ruido(x, y, 22)
+    return cinza(Math.round(255 * Math.min(1, Math.max(0.12, (n - 0.32) * 2.6))))
+  })
+}
+
 /** Corte do miolo: folhas empilhadas ao longo de v. */
 export const texturaFolhas = () => {
   const textura = pintar(4, 64, (_, y) => {
