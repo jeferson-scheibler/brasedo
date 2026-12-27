@@ -311,7 +311,6 @@ function construirAndaime(l: number, a: number, p: number) {
     andar.por('tinta', caixa(2 * m + 0.2, 0.035, 0.3), '#fff', { y, z: -p - 0.02 })
     andar.por('tinta', caixa(0.12, 0.03, p + frente), '#fff', { x: m, y, z: (frente - p) / 2 })
     andar.por('tinta', caixa(0.12, 0.03, p + frente), '#fff', { x: -m, y, z: (frente - p) / 2 })
-    andar.por('tinta', caixa(2 * m, 0.022, 0.022), '#fff', { y, z: frente })
     const malha = andar.montar({ tinta: tabua } as unknown as Parameters<Pecas['montar']>[0])
     niveis.push({ y, malha })
     grupo.add(malha)
@@ -398,16 +397,29 @@ export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): Liv
     emissiveMap: mapa,
     emissiveIntensity: 0.3,
     visible: mapa !== null,
+    clippingPlanes: [corte],
   })
   comMordidas(gravacao, clima, mordidas)
   const titulo = new Mesh(pele, gravacao)
   titulo.renderOrder = 1
-  grupo.add(titulo)
+  // O que falta ler fica só a lápis.
+  const lapis = new Mesh(
+    pele,
+    new MeshBasicMaterial({
+      map: mapa,
+      color: '#2c1c17',
+      transparent: true,
+      visible: mapa !== null,
+      clippingPlanes: [sobra],
+    }),
+  )
+  lapis.renderOrder = 2
+  grupo.add(titulo, lapis)
 
   const fantasma = new MeshBasicMaterial({
-    color: '#d9b98c',
+    color: new Color(corDoLivro(livro)).lerp(new Color('#fff6e2'), 0.72),
     transparent: true,
-    opacity: 0.045,
+    opacity: 0.6,
     depthWrite: false,
     clippingPlanes: [sobra],
   })
@@ -469,7 +481,8 @@ export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): Liv
     molde.visible = andaime.grupo.visible = pavio.visible = corteDoMiolo.visible = !pronto
     andaime.acompanhar(erguido)
     corteDoMiolo.position.y = erguido - 0.03
-    pavio.position.set(l * 0.22, erguido + 0.03, -0.28)
+    // Pendurado no andaime, à altura da última página lida.
+    pavio.position.set(l / 2 + 0.15, erguido - 0.3, 0.42)
   }
   vestir()
 

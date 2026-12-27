@@ -4,6 +4,7 @@ import { META_SEMANAL } from '../ritmo/ritmoSemanal'
 import { Camada, Coruja, Estrelas, Gato, Morda, Poste } from './Cenario'
 import { ALTURA, CHAO, planejar } from './planta'
 import { Predio, Tintas } from './Predio'
+import { Rasgo } from './Rasgo'
 
 const n = (valor: number) => valor.toFixed(1)
 const CAIS = 28
@@ -59,7 +60,7 @@ export function Desenho({ estante, diasLidos, roida, previa, festa }: DesenhoPro
   }, [centro, tela.largura])
 
   return (
-    <div className="cena" ref={cena} style={{ '--escala': escala } as CSSProperties}>
+    <div className="cena esboco" ref={cena} style={{ '--escala': escala } as CSSProperties}>
       {[0, 1, 2, 3, 4].map((nivel) => (
         <div
           key={nivel}
@@ -176,6 +177,7 @@ export function Desenho({ estante, diasLidos, roida, previa, festa }: DesenhoPro
           ))}
         </svg>
       </div>
+      <Rasgo />
     </div>
   )
 }

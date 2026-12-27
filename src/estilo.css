@@ -140,9 +140,9 @@ header svg {
 
 .cena {
   --rolagem: 0;
-  --longe: #1d3742;
-  --meio: #12242c;
-  --rio: #16303c;
+  --longe: #4f7186;
+  --meio: #35566a;
+  --rio: #255f86;
   --sombra: 0.42;
   position: relative;
   height: clamp(300px, 43svh, 560px);
@@ -151,30 +151,30 @@ header svg {
 }
 
 [data-fogo='1'] .cena {
-  --longe: #3b5258;
-  --meio: #22353a;
-  --rio: #2d474e;
+  --longe: #6d8c94;
+  --meio: #4c6c72;
+  --rio: #2f7299;
   --sombra: 0.32;
 }
 
 [data-fogo='2'] .cena {
-  --longe: #6d655b;
-  --meio: #3c3f3a;
-  --rio: #6a5c4e;
+  --longe: #9aa79a;
+  --meio: #6f8572;
+  --rio: #3f86a8;
   --sombra: 0.22;
 }
 
 [data-fogo='3'] .cena {
-  --longe: #96754f;
-  --meio: #4f4a38;
-  --rio: #8c6a48;
+  --longe: #b0b897;
+  --meio: #7f9a72;
+  --rio: #4797bb;
   --sombra: 0.12;
 }
 
 [data-fogo='4'] .cena {
-  --longe: #b98d5c;
-  --meio: #5c5738;
-  --rio: #b07f4c;
+  --longe: #c3cba0;
+  --meio: #8fae78;
+  --rio: #4fa5cc;
   --sombra: 0;
 }
 
@@ -188,23 +188,23 @@ header svg {
 }
 
 .ceu-0 {
-  background: linear-gradient(#03070d, #0b1c2a 55%, #1f3f50 82%);
+  background: linear-gradient(#0c2a47, #1d4a68 55%, #5f8a9c 82%);
 }
 
 .ceu-1 {
-  background: linear-gradient(#07111b, #17313f 50%, #46646b 82%);
+  background: linear-gradient(#14395a, #2f647f 50%, #7fa3a8 82%);
 }
 
 .ceu-2 {
-  background: linear-gradient(#0f1e2a, #3a5059 48%, #b98a68 82%);
+  background: linear-gradient(#2b6284, #7298a0 48%, #dba677 82%);
 }
 
 .ceu-3 {
-  background: linear-gradient(#142f42, #56707a 45%, #e6a262 80%);
+  background: linear-gradient(#3f86ac, #94b9bd 45%, #efb273 80%);
 }
 
 .ceu-4 {
-  background: linear-gradient(#1f4a68, #7f9aa0 38%, #f0a860 66%, #ffc682 84%);
+  background: linear-gradient(#56a5cf, #a5d0da 38%, #f6cd93 66%, #fbe3bb 84%);
 }
 
 /* Maquete: folha de aquarela sobre a capa do caderno. */
@@ -529,7 +529,7 @@ header svg {
 }
 
 .rio-fundo {
-  stop-color: var(--noite);
+  stop-color: #1f5f86;
 }
 
 .ondas {
@@ -626,6 +626,58 @@ header svg {
     transform: translate(var(--x), var(--y));
     opacity: 0;
   }
+}
+
+/* Desenho simples: o mesmo nanquim, sem a maquete. */
+
+.esboco {
+  --nanquim: #241512;
+}
+
+.esboco .silhueta {
+  stroke: var(--nanquim);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+.esboco #frente [fill^='#'],
+.esboco :is(.moldura, .terreno, .placa-obra, .poste > path, .cais, .cais-borda) {
+  stroke: var(--nanquim);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.esboco :is(.pedras, .andaime .tabua, .andaime) {
+  stroke: #5b3d28;
+}
+
+.esboco .cais {
+  fill: #a98a70;
+}
+
+.esboco .cais-borda {
+  fill: #e0c9a6;
+}
+
+.esboco .rascunho {
+  opacity: 1;
+}
+
+.esboco .rascunho .titulo-lombada {
+  fill: var(--nanquim);
+}
+
+.esboco .ondas {
+  opacity: 0.5;
+}
+
+[data-fogo='4'] .esboco .lua {
+  background: #ffd27a;
+  box-shadow: 0 0 0 14px rgb(255 210 122 / 0.22);
+}
+
+[data-fogo='4'] .esboco .estrelas {
+  opacity: 0;
 }
 
 /* Telas */
@@ -979,7 +1031,7 @@ fieldset input {
 
 fieldset img {
   position: absolute;
-  right: -0.35rem;
+  right: 0.4rem;
   bottom: 0;
   width: auto;
   height: 7.9rem;
@@ -1335,5 +1387,12 @@ nav [aria-current] .icone {
 
   .ritmo p {
     font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  fieldset img {
+    right: 0.2rem;
+    height: 6.3rem;
   }
 }
