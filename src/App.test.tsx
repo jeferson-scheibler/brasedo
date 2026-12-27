@@ -32,7 +32,7 @@ describe('App', () => {
     render(<App />)
     adicionar('A mão esquerda da escuridão', '300')
     preencher(/Parei na página/, '30')
-    clicar('Registrar leitura')
+    clicar(/^Registrar/)
 
     expect(screen.getByRole('status').textContent).toContain('Leitura registrada.')
     expect(screen.getByLabelText(/0 construções prontas e 1 em obra/)).toBeTruthy()
@@ -44,14 +44,16 @@ describe('App', () => {
     expect(screen.getByLabelText(/1 em obra/)).toBeTruthy()
   })
 
-  it('soma páginas a partir da última e aceita leitura de ontem', () => {
+  it('mostra o avanço antes de registrar e aceita leitura de ontem', () => {
     render(<App />)
     adicionar('Duna', '25')
-    clicar('+20')
-    clicar('+10')
-    expect(screen.getByLabelText<HTMLInputElement>(/Parei na página/).value).toBe('25')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Arrasta/ }).disabled).toBe(true)
+    preencher('Arrasta até a página', '24')
+    expect(screen.getByText('Duna: 0%')).toBeTruthy()
+    clicar('Uma página a mais')
+    expect(screen.getByRole('button', { name: 'Registrar 25 páginas' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Li ontem'))
-    clicar('Registrar leitura')
+    clicar(/^Registrar/)
 
     expect(screen.getByRole('status').textContent).toContain('pronta em Minuano')
     expect(screen.getByText('terça: leitura feita')).toBeTruthy()
@@ -60,8 +62,8 @@ describe('App', () => {
   it('desfaz o último registro', () => {
     render(<App />)
     adicionar('Duna', '600')
-    clicar('+5')
-    clicar('Registrar leitura')
+    preencher(/Parei na página/, '5')
+    clicar(/^Registrar/)
     clicar('Desfazer')
     expect(screen.getByText('quarta: sem leitura')).toBeTruthy()
   })
@@ -69,15 +71,15 @@ describe('App', () => {
   it('mostra Morda depois de uma semana e a expulsa com uma leitura', () => {
     render(<App />)
     adicionar('Duna', '600')
-    clicar('+5')
-    clicar('Registrar leitura')
+    preencher(/Parei na página/, '5')
+    clicar(/^Registrar/)
     cleanup()
 
     vi.setSystemTime(new Date(2027, 0, 14, 9))
     render(<App />)
     expect(screen.getByText(/Morda andou roendo/)).toBeTruthy()
-    clicar('+5')
-    clicar('Registrar leitura')
+    preencher(/Parei na página/, '9')
+    clicar(/^Registrar/)
     expect(screen.queryByText(/Morda andou roendo/)).toBeNull()
   })
 

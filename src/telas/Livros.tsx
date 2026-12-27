@@ -1,4 +1,5 @@
 import { useState, type SyntheticEvent } from 'react'
+import { corDoLivro, Predio, Tintas } from '../cidade/Predio'
 import {
   BAIRROS,
   LISTA_BAIRROS,
@@ -13,6 +14,16 @@ interface Props {
   estante: Estante
   aoAdicionar: (dados: Omit<Livro, 'id'>) => void
   aoRemover: (id: string) => void
+}
+
+function Maquete({ bairro }: { bairro: Bairro }) {
+  const livro = { id: `maquete-${bairro}`, titulo: '', autor: '', paginas: 1, bairro }
+  return (
+    <svg viewBox="-12 -162 84 164" aria-hidden="true">
+      <Tintas />
+      <Predio livro={livro} largura={44} altura={108} progresso={1} acesas={1} />
+    </svg>
+  )
 }
 
 export function Livros({ estante, aoAdicionar, aoRemover }: Props) {
@@ -84,6 +95,7 @@ export function Livros({ estante, aoAdicionar, aoRemover }: Props) {
                 }}
               />
               <span>
+                <Maquete bairro={opcao} />
                 <strong>{BAIRROS[opcao].nome}</strong>
                 {BAIRROS[opcao].generos}
               </span>
@@ -103,7 +115,8 @@ export function Livros({ estante, aoAdicionar, aoRemover }: Props) {
               const atual = paginaAtual(estante, livro.id)
               return (
                 <li key={livro.id}>
-                  <div>
+                  <span className="lombada" style={{ background: corDoLivro(livro) }} />
+                  <div className="ficha">
                     <strong>{livro.titulo}</strong>
                     <span>
                       {livro.autor && `${livro.autor}, `}

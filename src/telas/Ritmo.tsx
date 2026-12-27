@@ -27,10 +27,13 @@ export function Ritmo({ dias, hoje }: { dias: string[]; hoje: string }) {
           const nome = NOMES[i] ?? ''
           return (
             <li key={dia} className={dia === hoje ? 'hoje' : ''}>
-              <svg viewBox="55 118 128 78" aria-hidden="true" className={lido ? 'lido' : ''}>
-                <path d={LUZ} />
+              <svg viewBox="0 0 40 54" aria-hidden="true" className={lido ? 'lido' : ''}>
+                <path className="fundo" d="M2 52V20a18 18 0 0 1 36 0V52Z" />
+                <path className="chama" transform="translate(-7.6 -3.300) scale(.23)" d={LUZ} />
+                <path className="grade" d="M20 2V52M2 30H38" />
+                <path className="soleira" d="M0 52.500H40" />
               </svg>
-              <span aria-hidden="true">{nome.slice(0, 3)}</span>
+              <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>
               <span className="oculto">{`${nome}: ${lido ? 'leitura feita' : 'sem leitura'}`}</span>
             </li>
           )

@@ -32,7 +32,7 @@ export function Diario({ estante, aoDesfazer, aoExportar, aoImportar }: Props) {
             <ul className="lista">
               {leituras.map(({ id, livroId, pagina }) => (
                 <li key={id}>
-                  <div>
+                  <div className="ficha">
                     <strong>{titulos.get(livroId)}</strong>
                     <span>até a página {pagina}</span>
                   </div>

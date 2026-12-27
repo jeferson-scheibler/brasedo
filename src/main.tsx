@@ -1,5 +1,7 @@
 import '@fontsource/marcellus/latin-400.css'
-import '@fontsource-variable/literata/wght.css'
+import '@fontsource/ubuntu/latin-400.css'
+import '@fontsource/ubuntu/latin-500.css'
+import '@fontsource/ubuntu/latin-700.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'

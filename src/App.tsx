@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cidade } from './cidade/Cidade'
+import { Cidade, type Previa } from './cidade/Cidade'
 import { LETRAS, LUZ } from './cidade/marca'
 import { carregar, gerarCopia, lerCopia, salvar } from './dados/armazenamento'
 import {
@@ -11,8 +11,9 @@ import {
   terminado,
   type Estante,
 } from './estante/estante'
-import { diaLocal, mordaPresente, resumoSemanal } from './ritmo/ritmoSemanal'
+import { diaLocal, META_SEMANAL, mordaPresente, resumoSemanal } from './ritmo/ritmoSemanal'
 import { Diario } from './telas/Diario'
+import { Icone } from './telas/Icone'
 import { Livros } from './telas/Livros'
 import { Registro } from './telas/Registro'
 import { Ritmo } from './telas/Ritmo'
@@ -49,6 +50,8 @@ export function App() {
   const [estante, setEstante] = useState(() => carregar(localStorage))
   const [aba, setAba] = useState<Aba>('hoje')
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [previa, setPrevia] = useState<Previa | null>(null)
+  const [festa, setFesta] = useState<string | null>(null)
   const hoje = useHoje()
 
   const dias = useMemo(() => estante.leituras.map(({ dia }) => dia), [estante])
@@ -75,7 +78,19 @@ export function App() {
     }
   }
 
+  useEffect(() => {
+    if (!festa) return
+    const fim = setTimeout(() => {
+      setFesta(null)
+    }, 1800)
+    return () => {
+      clearTimeout(fim)
+    }
+  }, [festa])
+
   const registrar = (livroId: string, pagina: number, dia: string) => {
+    setPrevia(null)
+    setFesta(livroId)
     aplicar(
       () => registrarLeitura(estante, { id: novoId(), livroId, pagina, dia }),
       (nova) => {
@@ -108,8 +123,10 @@ export function App() {
     )
   }
 
+  const { diasLidos } = resumoSemanal(dias, hoje)
+
   return (
-    <div className={`app aba-${aba}`}>
+    <div className={`app aba-${aba}`} data-fogo={Math.min(META_SEMANAL, diasLidos)}>
       <header>
         <svg viewBox="14 14 980 198" role="img" aria-label="Brasedo">
           <path className="letras" fillRule="evenodd" d={LETRAS} />
@@ -117,9 +134,15 @@ export function App() {
         </svg>
       </header>
 
-      <div className="paisagem">
-        <Cidade estante={estante} diasLidos={resumoSemanal(dias, hoje).diasLidos} roida={roida} />
-      </div>
+      {aba === 'hoje' && (
+        <Cidade
+          estante={estante}
+          diasLidos={diasLidos}
+          roida={roida}
+          previa={previa}
+          festa={festa}
+        />
+      )}
 
       <main>
         {aba === 'hoje' && (
@@ -130,6 +153,7 @@ export function App() {
             <Registro
               estante={estante}
               hoje={hoje}
+              aoMudar={setPrevia}
               aoRegistrar={registrar}
               aoPedirLivro={() => {
                 setAba('livros')
@@ -202,9 +226,11 @@ export function App() {
             aria-current={aba === opcao ? 'page' : undefined}
             onClick={() => {
               setAba(opcao)
+              setPrevia(null)
               window.scrollTo(0, 0)
             }}
           >
+            <Icone nome={opcao} />
             {ABAS[opcao]}
           </button>
         ))}

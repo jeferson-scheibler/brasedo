@@ -6,12 +6,13 @@ import {
   type Livro,
 } from '../estante/estante'
 
-export const ALTURA = 348
-const CHAO = 302
-const BORDA = 24
-const ENTRE_LIVROS = 5
-const ENTRE_BAIRROS = 18
-const LARGURA_BAIRRO = 66
+export const ALTURA = 420
+export const CHAO = 326
+export const MIOLO = 13
+const BORDA = 34
+const ENTRE_LIVROS = MIOLO + 6
+const ENTRE_BAIRROS = 56
+const LARGURA_BAIRRO = 84
 
 export interface Construcao {
   livro: Livro
@@ -33,8 +34,6 @@ export interface Planta {
   quadras: Quadra[]
 }
 
-export const alturaDoChao = (x: number): number => CHAO - 11 * Math.sin(x / 120 + 0.5)
-
 /** Número estável entre 0 e 1: a mesma casa nunca muda de cara. */
 export function sorteio(semente: string): number {
   let hash = 2166136261
@@ -46,15 +45,13 @@ export function sorteio(semente: string): number {
 /** Como na estante: mais páginas, lombada mais grossa e mais alta. */
 function medidas({ id, paginas }: Livro) {
   const volume = Math.min(1, paginas / 800)
-  return { largura: 32 + 24 * volume, altura: 122 + 62 * volume + 26 * sorteio(id) }
+  return { largura: 38 + 24 * volume, altura: 128 + 50 * volume + 30 * sorteio(id) }
 }
 
 export function planejar(estante: Estante, larguraTela: number): Planta {
   let x = BORDA
   const quadras = LISTA_BAIRROS.map((bairro) => {
-    const livros = estante.livros.filter(
-      (livro) => livro.bairro === bairro && paginaAtual(estante, livro.id) > 0,
-    )
+    const livros = estante.livros.filter((livro) => livro.bairro === bairro)
     const inicio = x
     const obras = livros.map((livro) => {
       const obra = {
@@ -66,7 +63,7 @@ export function planejar(estante: Estante, larguraTela: number): Planta {
       x += obra.largura + ENTRE_LIVROS
       return obra
     })
-    const largura = Math.max(LARGURA_BAIRRO, x - ENTRE_LIVROS - inicio)
+    const largura = Math.max(LARGURA_BAIRRO, x - ENTRE_LIVROS + MIOLO - inicio)
     x = inicio + largura + ENTRE_BAIRROS
     return { bairro, x: inicio, largura, obras }
   })

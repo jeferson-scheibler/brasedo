@@ -20,10 +20,13 @@ const obras = (dados: Estante, tela = 375) =>
   planejar(dados, tela).quadras.flatMap((quadra) => quadra.obras)
 
 describe('planejar', () => {
-  it('ergue a obra na primeira leitura, na proporção do que foi lido', () => {
+  it('abre a obra ao adicionar o livro e ergue na proporção do que foi lido', () => {
     const { livros, leituras } = estante(2)
     const erguidas = obras({ livros, leituras: leituras.slice(0, 1) })
-    expect(erguidas.map((obra) => [obra.livro.id, obra.progresso])).toEqual([['livro-0', 0.25]])
+    expect(erguidas.map((obra) => [obra.livro.id, obra.progresso])).toEqual([
+      ['livro-0', 0.25],
+      ['livro-1', 0],
+    ])
   })
 
   it('reserva lugar para os quatro bairros, mesmo sem livros', () => {
