@@ -1,4 +1,4 @@
-const CACHE = 'brasedo-v1'
+const CACHE = 'brasedo-v2'
 
 const enderecos = (texto, padrao) => Array.from(texto.matchAll(padrao), ([, endereco]) => endereco)
 
@@ -9,6 +9,13 @@ async function guardarApp() {
   await cache.put('./', pagina)
   const recursos = enderecos(html, /(?:src|href)="(\.\/[^"]+)"/g)
   await cache.addAll(recursos)
+  // A maquete e as imagens são carregadas depois; os endereços só aparecem no script.
+  for (const script of recursos.filter((recurso) => recurso.endsWith('.js'))) {
+    const codigo = await (await cache.match(script)).text()
+    const base = new URL(script, self.registration.scope)
+    const partes = enderecos(codigo, /["'`](?:\.\/)?([\w-]+-[\w-]{8}\.(?:js|webp))["'`]/g)
+    await cache.addAll(partes.map((parte) => new URL(parte, base).href))
+  }
   for (const css of recursos.filter((recurso) => recurso.endsWith('.css'))) {
     const base = new URL(css, self.registration.scope)
     const estilo = await (await cache.match(css)).text()
@@ -22,7 +29,14 @@ self.addEventListener('install', (evento) => {
 })
 
 self.addEventListener('activate', (evento) => {
-  evento.waitUntil(self.clients.claim())
+  const limpar = async () => {
+    const antigos = (await caches.keys()).filter(
+      (nome) => nome.startsWith('brasedo-') && nome !== CACHE,
+    )
+    await Promise.all(antigos.map((nome) => caches.delete(nome)))
+    await self.clients.claim()
+  }
+  evento.waitUntil(limpar())
 })
 
 async function responder(pedido) {

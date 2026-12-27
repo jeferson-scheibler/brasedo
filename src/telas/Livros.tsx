@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from 'react'
-import { corDoLivro, Predio, Tintas } from '../cidade/Predio'
+import { corDoLivro } from '../cidade/Predio'
 import {
   BAIRROS,
   LISTA_BAIRROS,
@@ -9,6 +9,10 @@ import {
   type Estante,
   type Livro,
 } from '../estante/estante'
+import candeeiro from './bairros/candeeiro.webp'
+import minuano from './bairros/minuano.webp'
+import oficina from './bairros/oficina.webp'
+import querencia from './bairros/querencia.webp'
 
 interface Props {
   estante: Estante
@@ -16,15 +20,7 @@ interface Props {
   aoRemover: (id: string) => void
 }
 
-function Maquete({ bairro }: { bairro: Bairro }) {
-  const livro = { id: `maquete-${bairro}`, titulo: '', autor: '', paginas: 1, bairro }
-  return (
-    <svg viewBox="-12 -162 84 164" aria-hidden="true">
-      <Tintas />
-      <Predio livro={livro} largura={44} altura={108} progresso={1} acesas={1} />
-    </svg>
-  )
-}
+const FACHADAS: Record<Bairro, string> = { candeeiro, minuano, querencia, oficina }
 
 export function Livros({ estante, aoAdicionar, aoRemover }: Props) {
   const [titulo, setTitulo] = useState('')
@@ -95,7 +91,7 @@ export function Livros({ estante, aoAdicionar, aoRemover }: Props) {
                 }}
               />
               <span>
-                <Maquete bairro={opcao} />
+                <img src={FACHADAS[opcao]} alt="" width="300" height="420" />
                 <strong>{BAIRROS[opcao].nome}</strong>
                 {BAIRROS[opcao].generos}
               </span>

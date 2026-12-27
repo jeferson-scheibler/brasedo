@@ -8,16 +8,15 @@ const plural = (total: number, um: string, varios: string) =>
 
 function recado(dias: string[], hoje: string): string {
   if (dias.length === 0) return 'A primeira leitura acende o fogo.'
+  const completas = semanasCompletas(dias)
   const { faltam, completa } = resumoSemanal(dias, hoje)
-  if (completa) return 'Semana completa. O fogo está alto.'
+  if (completa) return `${String(completas)}ª semana completa. O fogo está alto.`
   const restantes = diasDaSemana(hoje).filter((dia) => dia >= hoje && !dias.includes(dia)).length
-  if (faltam > restantes)
-    return 'Esta semana não fecha mais 4 dias, mas cada leitura ainda alimenta o fogo.'
-  return `${faltam === 1 ? 'Falta' : 'Faltam'} ${plural(faltam, 'dia', 'dias')} para completar a semana.`
+  if (faltam > restantes) return 'Cada leitura ainda alimenta o fogo.'
+  return `${faltam === 1 ? 'Falta' : 'Faltam'} ${plural(faltam, 'dia', 'dias')} para a ${String(completas + 1)}ª semana completa.`
 }
 
 export function Ritmo({ dias, hoje }: { dias: string[]; hoje: string }) {
-  const completas = semanasCompletas(dias)
   return (
     <section className="ritmo" aria-labelledby="titulo-ritmo">
       <h2 id="titulo-ritmo">Esta semana</h2>
@@ -39,11 +38,7 @@ export function Ritmo({ dias, hoje }: { dias: string[]; hoje: string }) {
           )
         })}
       </ol>
-      <p>
-        {recado(dias, hoje)}
-        {completas > 0 &&
-          ` Até aqui: ${plural(completas, 'semana completa', 'semanas completas')}.`}
-      </p>
+      <p>{recado(dias, hoje)}</p>
     </section>
   )
 }

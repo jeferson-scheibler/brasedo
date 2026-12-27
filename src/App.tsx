@@ -82,7 +82,7 @@ export function App() {
     if (!festa) return
     const fim = setTimeout(() => {
       setFesta(null)
-    }, 1800)
+    }, 4500)
     return () => {
       clearTimeout(fim)
     }
@@ -96,7 +96,7 @@ export function App() {
       (nova) => {
         const livro = nova.livros.find(({ id }) => id === livroId)
         if (livro && terminado(nova, livro)) {
-          return `Livro terminado. A construção ficou pronta em ${BAIRROS[livro.bairro].nome}.`
+          return `Livro terminado! Prédio novo em ${BAIRROS[livro.bairro].nome}.`
         }
         return roida ? 'Leitura registrada. Morda foi embora.' : 'Leitura registrada.'
       },
@@ -147,9 +147,7 @@ export function App() {
       <main>
         {aba === 'hoje' && (
           <>
-            {roida && (
-              <p className="morda">Morda andou roendo a cidade. Uma leitura já conserta tudo.</p>
-            )}
+            {roida && <p className="morda">Morda roeu a cidade. Uma leitura conserta.</p>}
             <Registro
               estante={estante}
               hoje={hoje}

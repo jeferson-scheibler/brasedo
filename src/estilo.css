@@ -145,7 +145,7 @@ header svg {
   --rio: #1d2a63;
   --sombra: 0.42;
   position: relative;
-  height: clamp(300px, 42svh, 560px);
+  height: clamp(300px, 43svh, 560px);
   overflow: hidden;
   background: #0a1030;
 }
@@ -205,6 +205,64 @@ header svg {
 
 .ceu-4 {
   background: linear-gradient(#3a1040, #b8324f 38%, #ff8a3c 66%, #ffd36b 84%);
+}
+
+/* Maquete: o céu em CSS aparece até a cena abrir. */
+
+.maquete-tela {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline-offset: -4px;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: opacity 0.7s;
+}
+
+.maquete .maquete-tela {
+  opacity: 1;
+}
+
+.maquete-tela:active {
+  cursor: grabbing;
+}
+
+.etiqueta {
+  display: grid;
+  position: absolute;
+  top: 0;
+  left: 0;
+  justify-items: center;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.5rem 0.9rem 0.55rem;
+  border-radius: 12px;
+  background: var(--claro);
+  color: #240a1c;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+
+.etiqueta[hidden] {
+  display: none;
+}
+
+.etiqueta::after {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  content: '';
+  translate: -50%;
+  rotate: 45deg;
+}
+
+.etiqueta span {
+  font-size: 0.875rem;
 }
 
 .estrelas {
@@ -547,7 +605,11 @@ main {
   gap: 1.75rem;
   max-width: 34rem;
   margin: 0 auto;
-  padding: 0.9rem 1.25rem 0;
+  padding: 0.75rem 1.25rem 0;
+}
+
+.aba-hoje main {
+  gap: 1rem;
 }
 
 .aba-livros main,
@@ -916,11 +978,12 @@ fieldset input {
   opacity: 0;
 }
 
-fieldset svg {
+fieldset img {
   position: absolute;
-  right: 0.1rem;
-  bottom: 5px;
-  height: 7.4rem;
+  right: -0.35rem;
+  bottom: 0;
+  width: auto;
+  height: 7.9rem;
 }
 
 fieldset strong {
@@ -1209,5 +1272,53 @@ nav [aria-current] .icone {
 
   .festa {
     display: none;
+  }
+}
+
+/* No celular, o registro e a semana cabem juntos na primeira tela. */
+@media (max-width: 59.99rem) {
+  .registro:not(.vazio) {
+    gap: 0.4rem;
+  }
+
+  .contador input {
+    font-size: 3.25rem;
+  }
+
+  .contador span {
+    font-size: 0.875rem;
+  }
+
+  .registro:not(.vazio) .principal {
+    min-height: 54px;
+  }
+
+  .ritmo {
+    gap: 0.5rem;
+  }
+
+  .ritmo h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ritmo ol {
+    order: 2;
+  }
+
+  .ritmo li {
+    gap: 0.1rem;
+    font-size: 0.875rem;
+  }
+
+  .ritmo svg {
+    max-width: 1.85rem;
+  }
+
+  .ritmo p {
+    font-size: 0.95rem;
   }
 }

@@ -55,7 +55,7 @@ describe('App', () => {
     fireEvent.click(screen.getByLabelText('Li ontem'))
     clicar(/^Registrar/)
 
-    expect(screen.getByRole('status').textContent).toContain('pronta em Minuano')
+    expect(screen.getByRole('status').textContent).toContain('novo em Minuano')
     expect(screen.getByText('terça: leitura feita')).toBeTruthy()
   })
 
@@ -77,10 +77,10 @@ describe('App', () => {
 
     vi.setSystemTime(new Date(2027, 0, 14, 9))
     render(<App />)
-    expect(screen.getByText(/Morda andou roendo/)).toBeTruthy()
+    expect(screen.getByText(/Morda roeu/)).toBeTruthy()
     preencher(/Parei na página/, '9')
     clicar(/^Registrar/)
-    expect(screen.queryByText(/Morda andou roendo/)).toBeNull()
+    expect(screen.queryByText(/Morda roeu/)).toBeNull()
   })
 
   it('pede confirmação antes de apagar um livro', () => {

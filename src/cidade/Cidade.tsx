@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { BAIRROS, emLeitura, type Estante } from '../estante/estante'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { emLeitura, paginaAtual, type Estante } from '../estante/estante'
 import { META_SEMANAL } from '../ritmo/ritmoSemanal'
-import { Camada, Coruja, Estrelas, Gato, Morda, Poste } from './Cenario'
-import { ALTURA, CHAO, planejar } from './planta'
-import { Predio, Tintas } from './Predio'
+import { Desenho, type Previa } from './Desenho'
+import type { Palco } from './maquete/palco'
+import { planejar } from './planta'
 
-const n = (valor: number) => valor.toFixed(1)
-const CAIS = 28
-const AGUA = CHAO + CAIS
+export type { Previa } from './Desenho'
 
-export interface Previa {
-  livroId: string
-  pagina: number
-}
-
-interface CidadeProps {
+export interface CidadeProps {
   estante: Estante
   diasLidos: number
   roida: boolean
@@ -22,160 +15,174 @@ interface CidadeProps {
   festa: string | null
 }
 
-export function Cidade({ estante, diasLidos, roida, previa, festa }: CidadeProps) {
-  const cena = useRef<HTMLDivElement>(null)
-  const rua = useRef<HTMLDivElement>(null)
-  const [tela, setTela] = useState({ largura: 375, altura: ALTURA })
-  const escala = Math.min(1.75, tela.altura / ALTURA)
-  const planta = useMemo(
-    () => planejar(estante, tela.largura / escala),
-    [estante, tela.largura, escala],
+const temWebGL = () => {
+  try {
+    return document.createElement('canvas').getContext('webgl2') !== null
+  } catch {
+    return false
+  }
+}
+
+const TOQUE = 6
+
+/** Maquete em 3D; onde ela não roda, o desenho assume. */
+export function Cidade(props: CidadeProps) {
+  const { estante, diasLidos, roida, previa, festa } = props
+  const [modo, setModo] = useState<'abrindo' | 'maquete' | 'desenho'>(() =>
+    temWebGL() ? 'abrindo' : 'desenho',
   )
-  const obras = planta.quadras.flatMap((quadra) => quadra.obras)
-  const prontas = obras.filter(({ progresso }) => progresso >= 1).length
+  const [escolhido, setEscolhido] = useState<string | null>(null)
+  const tela = useRef<HTMLCanvasElement>(null)
+  const etiqueta = useRef<HTMLParagraphElement>(null)
+  const palco = useRef<Palco | null>(null)
+  const gesto = useRef({ x: 0, andou: 0, ativo: false })
 
-  const fogo = Math.min(1, diasLidos / META_SEMANAL)
-  // Brasa não apaga: sempre sobra alguma janela acesa.
-  const acesas = 0.25 + 0.75 * fogo
-
-  const foco = previa?.livroId ?? emLeitura(estante)[0]?.id
-  const alvo = obras.find(({ livro }) => livro.id === foco) ?? obras.at(-1)
-  const centro = alvo ? (alvo.x + alvo.largura / 2) * escala : 0
+  const planta = useMemo(() => planejar(estante, 0), [estante])
+  const fogo = Math.min(META_SEMANAL, diasLidos)
+  const estado = useMemo(
+    () => ({
+      planta,
+      fogo,
+      // Brasa não apaga: sempre sobra alguma janela acesa.
+      acesas: 0.25 + (0.75 * fogo) / META_SEMANAL,
+      roida,
+      previa,
+      // Quem acabou de ler fica em cena até a festa terminar.
+      foco: previa?.livroId ?? festa ?? emLeitura(estante)[0]?.id,
+    }),
+    [planta, fogo, roida, previa, festa, estante],
+  )
+  const recente = useRef(estado)
 
   useEffect(() => {
+    recente.current = estado
+    palco.current?.atualizar(estado)
+  }, [estado])
+
+  useEffect(() => {
+    if (festa) palco.current?.celebrar(festa)
+  }, [festa])
+
+  useEffect(() => {
+    const canvas = tela.current
+    if (!canvas) return
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let vivo = true
+    let laco = 0
+    let antes = 0
+
     const medir = () => {
-      const { clientWidth, clientHeight } = cena.current ?? {}
-      if (clientWidth && clientHeight) setTela({ largura: clientWidth, altura: clientHeight })
+      const { clientWidth, clientHeight } = canvas
+      palco.current?.redimensionar(clientWidth, clientHeight, devicePixelRatio)
     }
-    medir()
-    window.addEventListener('resize', medir)
+    const desistir = () => {
+      setModo('desenho')
+    }
+    const desenhar = (agora: number) => {
+      laco = requestAnimationFrame(desenhar)
+      const atual = palco.current
+      if (!atual || canvas.clientWidth === 0) return
+      atual.quadro(Math.min(0.05, (agora - antes) / 1000))
+      antes = agora
+      const lugar = atual.escolhido ? atual.lugarNaTela(atual.escolhido) : null
+      const nota = etiqueta.current
+      if (nota) nota.hidden = !lugar
+      if (nota && lugar) {
+        const meia = nota.offsetWidth / 2 + 8
+        const x = Math.min(canvas.clientWidth - meia, Math.max(meia, lugar.x * canvas.clientWidth))
+        const y = Math.max(76 + nota.offsetHeight, lugar.y * canvas.clientHeight)
+        nota.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(-50%, -100%)`
+      }
+    }
+
+    const tamanho = new ResizeObserver(medir)
+    canvas.addEventListener('webglcontextlost', desistir)
+    import('./maquete')
+      .then(({ abrirPalco }) => abrirPalco(canvas, parado))
+      .then((aberto) => {
+        if (!vivo) {
+          aberto.descartar()
+          return
+        }
+        palco.current = aberto
+        medir()
+        aberto.atualizar(recente.current)
+        tamanho.observe(canvas)
+        laco = requestAnimationFrame(desenhar)
+        setModo('maquete')
+      })
+      .catch(desistir)
+
     return () => {
-      window.removeEventListener('resize', medir)
+      vivo = false
+      cancelAnimationFrame(laco)
+      tamanho.disconnect()
+      canvas.removeEventListener('webglcontextlost', desistir)
+      palco.current?.descartar()
+      palco.current = null
     }
   }, [])
 
-  useEffect(() => {
-    if (rua.current) rua.current.scrollLeft = centro - tela.largura / 2
-  }, [centro, tela.largura])
+  if (modo === 'desenho') return <Desenho {...props} />
+
+  const livro = estante.livros.find(({ id }) => id === escolhido)
+  const obras = planta.quadras.flatMap((quadra) => quadra.obras)
+  const prontas = obras.filter(({ progresso }) => progresso >= 1).length
 
   return (
-    <div className="cena" ref={cena} style={{ '--escala': escala } as CSSProperties}>
-      {[0, 1, 2, 3, 4].map((nivel) => (
-        <div
-          key={nivel}
-          className={`ceu ceu-${String(nivel)}`}
-          style={{ opacity: nivel <= Math.min(META_SEMANAL, diasLidos) ? 1 : 0 }}
-        />
-      ))}
-      <Estrelas />
-      <div className="lua" />
-      <Camada nome="longe" base={96} variacao={110} acesas={acesas} />
-      <div className="nevoa" />
-      <Camada nome="meio" base={48} variacao={86} acesas={acesas} />
-      {roida ? <Morda /> : <Coruja />}
-
-      <div
-        className="rua"
-        ref={rua}
-        onScroll={(e) => {
-          cena.current?.style.setProperty('--rolagem', String(e.currentTarget.scrollLeft))
+    <div className={`cena ceu-${String(fogo)} ${modo}`}>
+      <canvas
+        ref={tela}
+        className="maquete-tela"
+        role="img"
+        tabIndex={0}
+        aria-label={`Tua cidade: ${String(prontas)} construções prontas e ${String(obras.length - prontas)} em obra. Usa as setas para andar pela rua.`}
+        onKeyDown={({ key }) => {
+          if (key === 'ArrowLeft') palco.current?.arrastar(1, 6)
+          if (key === 'ArrowRight') palco.current?.arrastar(-1, 6)
         }}
-      >
-        <svg
-          width={planta.largura * escala}
-          height={ALTURA * escala}
-          viewBox={`0 0 ${n(planta.largura)} ${String(ALTURA)}`}
-          role="img"
-          aria-label={`Tua cidade: ${String(prontas)} construções prontas e ${String(obras.length - prontas)} em obra.`}
-        >
-          <Tintas />
-          <defs>
-            <linearGradient id="rio" x2="0" y2="1">
-              <stop offset="0" className="rio-topo" />
-              <stop offset="1" className="rio-fundo" />
-            </linearGradient>
-            <linearGradient id="sumir" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity=".62" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
-            </linearGradient>
-            <mask
-              id="reflexo"
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y={AGUA}
-              width={planta.largura}
-              height={ALTURA - AGUA}
-            >
-              <rect y={AGUA} width={planta.largura} height={ALTURA - AGUA} fill="url(#sumir)" />
-            </mask>
-          </defs>
-
-          <g id="frente">
-            {planta.quadras.map(({ bairro, x, largura, obras: predios }, i) => (
-              <g key={bairro}>
-                <Poste x={x - 24} />
-                {i === 3 && <Poste x={x + largura + 20} />}
-                {predios.length === 0 && (
-                  <g
-                    className="terreno"
-                    transform={`translate(${n(x + largura / 2)} ${String(CHAO)})`}
-                  >
-                    <path d="M-30 0v-7h13V0ZM-15 0v-7h13V0ZM0 0v-7h13V0ZM15 0v-7h13V0ZM-23 -8v-7h13v7ZM-8 -8v-7h13v7Z" />
-                    <path className="placa-obra" d="M10 -8v-32h2.500v32ZM-7 -54h37v17H-7Z" />
-                    <path d="M-1 -48.500h25M-1 -43h16" className="riscos" />
-                  </g>
-                )}
-                {predios.map(({ livro, x: posicao, largura: l, altura, progresso }) => (
-                  <g key={livro.id} transform={`translate(${n(posicao)} ${String(CHAO)})`}>
-                    <title>{`${livro.titulo}: ${String(Math.floor(progresso * 100))}%`}</title>
-                    <Predio
-                      livro={livro}
-                      largura={l}
-                      altura={altura}
-                      progresso={
-                        previa?.livroId === livro.id
-                          ? Math.min(1, Math.max(progresso, previa.pagina / livro.paginas))
-                          : progresso
-                      }
-                      acesas={acesas}
-                      roida={roida}
-                      festa={festa === livro.id}
-                    />
-                  </g>
-                ))}
-              </g>
-            ))}
-            <Gato x={(planta.quadras[1]?.x ?? 0) - 40} />
-          </g>
-
-          <rect y={AGUA} width={planta.largura} height={ALTURA - AGUA + 2} fill="url(#rio)" />
-          <g mask="url(#reflexo)">
-            <use href="#frente" transform={`translate(0 ${String(2 * AGUA - CAIS)}) scale(1 -1)`} />
-          </g>
-          <path
-            className="ondas"
-            d={Array.from(
-              { length: Math.ceil(planta.largura / 46) * 5 },
-              (_, i) =>
-                `M${String((i * 97) % Math.ceil(planta.largura))} ${String(AGUA + 7 + (i % 5) * 11)}h${String(14 + ((i * 13) % 30))}`,
-            ).join('')}
-          />
-          <rect className="cais" y={CHAO} width={planta.largura} height={CAIS} />
-          <rect className="cais-borda" y={CHAO} width={planta.largura} height="5" />
-          <path
-            className="pedras"
-            d={`M0 ${String(CHAO + 16)}H${n(planta.largura)}${Array.from({ length: Math.ceil(planta.largura / 26) }, (_, i) => `M${String(i * 26)} ${String(CHAO + 5)}v11m13 0v12`).join('')}`}
-          />
-          {planta.quadras.map(({ bairro, x, largura }) => (
-            <g key={bairro} transform={`translate(${n(x + largura / 2)} ${String(CHAO + 16)})`}>
-              <rect className="azulejo" x="-39" y="-8.500" width="78" height="18" rx="3" />
-              <text className="placa" y="4.500" textAnchor="middle">
-                {BAIRROS[bairro].nome}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          gesto.current = { x: e.clientX, andou: 0, ativo: true }
+        }}
+        onPointerMove={(e) => {
+          const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
+          const atual = gesto.current
+          if (atual.ativo) {
+            const passo = e.clientX - atual.x
+            atual.x = e.clientX
+            atual.andou += Math.abs(passo)
+            if (atual.andou > TOQUE) palco.current?.arrastar(passo, width)
+          } else if (e.pointerType === 'mouse') {
+            palco.current?.inclinar(
+              ((e.clientX - left) / width) * 2 - 1,
+              ((e.clientY - top) / height) * 2 - 1,
+            )
+          }
+        }}
+        onPointerLeave={() => {
+          palco.current?.inclinar(0, 0)
+        }}
+        onPointerCancel={() => {
+          gesto.current.ativo = false
+        }}
+        onPointerUp={(e) => {
+          const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
+          gesto.current.ativo = false
+          if (gesto.current.andou > TOQUE) return
+          const x = ((e.clientX - left) / width) * 2 - 1
+          const y = 1 - ((e.clientY - top) / height) * 2
+          setEscolhido(palco.current?.tocar(x, y) ?? null)
+        }}
+      />
+      {livro && (
+        <p className="etiqueta" ref={etiqueta}>
+          <strong>{livro.titulo}</strong>
+          <span>
+            {paginaAtual(estante, livro.id)} de {livro.paginas} páginas
+          </span>
+        </p>
+      )}
     </div>
   )
 }
