@@ -1,6 +1,5 @@
 import {
   BufferAttribute,
-  BufferGeometry,
   CatmullRomCurve3,
   CircleGeometry,
   Color,
@@ -259,18 +258,21 @@ export function criarRio(largura: number, tempo: IUniform<number>, resolucao: nu
         varying vec4 vUv; varying vec3 vMundo;
         void main() {
           float longe = vMundo.z - ${FRENTE.toFixed(2)};
-          float onda = sin(vMundo.z * 8. + uTempo * 1.3 + sin(vMundo.x * 1.1 + uTempo * .5) * 1.6)
-            + .6 * sin(vMundo.z * 17. - uTempo * 1.9 + vMundo.x * 2.3);
+          float onda = sin(vMundo.z * 5.5 + uTempo * .9 + sin(vMundo.x * 1.1 + uTempo * .4) * 1.5)
+            + .6 * sin(vMundo.z * 11. - uTempo * 1.2 + vMundo.x * 1.7);
           vec2 uv = vUv.xy / vUv.w;
-          uv.x += onda * .0024 * (1. + longe * .55);
-          uv.y += onda * .0012;
-          vec3 reflexo = texture2D(tDiffuse, uv).rgb;
-          reflexo += texture2D(tDiffuse, uv + vec2(.0022, .003)).rgb;
-          reflexo += texture2D(tDiffuse, uv - vec2(.0022, .003)).rgb;
-          reflexo /= 3.;
-          float crista = smoothstep(1.25, 1.6, onda) * .07;
-          vec3 cor = mix(reflexo * .84, uTom, clamp(.16 + longe * .085, 0., .82)) + crista * (reflexo + .25);
-          cor *= .55 + .45 * smoothstep(0., .35, longe);
+          uv.x += onda * .0034 * (1. + longe * .4);
+          uv.y += onda * .0016;
+          vec3 reflexo = min(texture2D(tDiffuse, uv).rgb, vec3(1.2));
+          float tom = onda * .3 + .5 + .22 * sin(vMundo.x * .7 + vMundo.z * 1.9);
+          vec3 azul = mix(vec3(.025, .12, .25), vec3(.06, .27, .46), smoothstep(.15, .3, tom));
+          azul = mix(azul, vec3(.2, .5, .66), smoothstep(.7, .82, tom));
+          vec3 cor = azul * uTom + reflexo * (.2 - .12 * smoothstep(0., 3.5, longe));
+          /* O papel aparece entre as pinceladas, mais perto de quem olha. */
+          float falta = sin(vMundo.z * 6. + sin(vMundo.x * .8 + uTempo * .3) * 1.3) * .5
+            + sin(vMundo.x * .55 + vMundo.z) * .45 + sin(vMundo.x * 2.3 - vMundo.z * 3.) * .15;
+          float papel = smoothstep(0., .015, falta + longe * .16 - 1.12);
+          cor = mix(cor, vec3(1.3, 1.24, 1.1), papel);
           gl_FragColor = vec4(cor, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -288,48 +290,6 @@ export function criarRio(largura: number, tempo: IUniform<number>, resolucao: nu
     if (espelho.vez) espelhar(...quadro)
   }
   return { rio, tom, espelho }
-}
-
-/** Barquinho dobrado com uma página. */
-export function criarBarquinho(): Mesh {
-  const [c, h] = [0.6, 0.27]
-  const p: Record<string, [number, number, number]> = {
-    proa: [-c, h, 0],
-    popa: [c, h, 0],
-    fundoA: [-c * 0.62, 0, 0],
-    fundoB: [c * 0.62, 0, 0],
-    bordoA: [0, h * 0.95, 0.24],
-    bordoB: [0, h * 0.82, -0.24],
-    vela: [0, h * 2.05, 0],
-    pe: [-c * 0.42, h * 0.75, 0.02],
-    mao: [c * 0.42, h * 0.75, 0.02],
-  }
-  const faces = [
-    ['proa', 'fundoA', 'bordoA'],
-    ['fundoA', 'fundoB', 'bordoA'],
-    ['fundoB', 'popa', 'bordoA'],
-    ['proa', 'bordoB', 'fundoA'],
-    ['fundoA', 'bordoB', 'fundoB'],
-    ['fundoB', 'bordoB', 'popa'],
-    ['pe', 'mao', 'vela'],
-  ]
-  const vertices = faces.flat().flatMap((nome) => p[nome] ?? [0, 0, 0])
-  const geometria = new BufferGeometry()
-  geometria.setAttribute('position', new BufferAttribute(new Float32Array(vertices), 3))
-  geometria.computeVertexNormals()
-  const barco = new Mesh(
-    geometria,
-    new MeshStandardMaterial({
-      color: '#fff3dc',
-      roughness: 0.9,
-      side: DoubleSide,
-      emissive: '#fff3dc',
-      emissiveIntensity: 0.16,
-    }),
-  )
-  barco.position.set(0, AGUA, FRENTE + 0.55)
-  barco.scale.setScalar(0.85)
-  return barco
 }
 
 const NOITE = '#141113'

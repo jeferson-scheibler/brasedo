@@ -1,5 +1,6 @@
-import { LUZ } from '../cidade/marca'
 import { diasDaSemana, resumoSemanal, semanasCompletas } from '../ritmo/ritmoSemanal'
+import aceso from './semana/aceso.webp'
+import apagado from './semana/apagado.webp'
 
 const NOMES = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 
@@ -26,12 +27,7 @@ export function Ritmo({ dias, hoje }: { dias: string[]; hoje: string }) {
           const nome = NOMES[i] ?? ''
           return (
             <li key={dia} className={dia === hoje ? 'hoje' : ''}>
-              <svg viewBox="0 0 40 54" aria-hidden="true" className={lido ? 'lido' : ''}>
-                <path className="fundo" d="M2 52V20a18 18 0 0 1 36 0V52Z" />
-                <path className="chama" transform="translate(-7.6 -3.300) scale(.23)" d={LUZ} />
-                <path className="grade" d="M20 2V52M2 30H38" />
-                <path className="soleira" d="M0 52.500H40" />
-              </svg>
+              <img src={lido ? aceso : apagado} alt="" className={lido ? 'lido' : ''} />
               <span aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>
               <span className="oculto">{`${nome}: ${lido ? 'leitura feita' : 'sem leitura'}`}</span>
             </li>

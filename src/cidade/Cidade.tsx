@@ -3,7 +3,7 @@ import { emLeitura, paginaAtual, type Estante } from '../estante/estante'
 import { META_SEMANAL } from '../ritmo/ritmoSemanal'
 import { Desenho, type Previa } from './Desenho'
 import type { Palco } from './maquete/palco'
-import { planejar } from './planta'
+import { planejar, sorteio } from './planta'
 
 export type { Previa } from './Desenho'
 
@@ -24,6 +24,22 @@ const temWebGL = () => {
 }
 
 const TOQUE = 6
+
+const borda = (nota: string, folga: number) =>
+  Array.from({ length: 141 }, (_, i) => {
+    const fibra = sorteio(`${nota}${String(i)}`) * 2.4 + 2 * Math.sin(i * 0.31) * Math.sin(i * 0.11)
+    return `L${(i * 10).toFixed(0)} ${(folga + fibra).toFixed(1)}`
+  }).join('')
+const FIBRA = `M0 16${borda('fibra', 5)}V16Z`
+const CAPA = `M0 16${borda('capa', 9)}V16Z`
+
+/** Beira rasgada da folha, sobre a capa do caderno. */
+const Rasgo = ({ lado }: { lado: string }) => (
+  <svg className={`rasgo ${lado}`} viewBox="0 0 1400 16" preserveAspectRatio="none" aria-hidden>
+    <path className="fibra" d={FIBRA} />
+    <path className="couro" d={CAPA} />
+  </svg>
+)
 
 /** Maquete em 3D; onde ela não roda, o desenho assume. */
 export function Cidade(props: CidadeProps) {
@@ -175,6 +191,8 @@ export function Cidade(props: CidadeProps) {
           setEscolhido(palco.current?.tocar(x, y) ?? null)
         }}
       />
+      <Rasgo lado="baixo" />
+      <Rasgo lado="direita" />
       {livro && (
         <p className="etiqueta" ref={etiqueta}>
           <strong>{livro.titulo}</strong>

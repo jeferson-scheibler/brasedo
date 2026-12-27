@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  Color,
   DoubleSide,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -184,6 +185,7 @@ export function criarMateriais({ texturas, clima, mordidas = [], corte = null }:
     grimpa: new MeshStandardMaterial({
       ...comum,
       map: texturas.grimpa,
+      color: new Color('#d9ffd0').multiplyScalar(2.6),
       alphaTest: 0.4,
       alphaToCoverage: true,
       side: DoubleSide,

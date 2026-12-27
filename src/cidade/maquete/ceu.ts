@@ -21,9 +21,9 @@ import type { Texturas } from './materiais'
 /** Cada dia lido adianta a madrugada: da noite fechada ao sol na serra. */
 const NIVEIS = [
   {
-    topo: '#03070d',
-    meio: '#0b1c2a',
-    base: '#1f3f50',
+    topo: '#071a30',
+    meio: '#12324a',
+    base: '#2c5a70',
     luz: '#9dc4d8',
     forca: 1.15,
     chao: '#0a1416',
@@ -31,8 +31,8 @@ const NIVEIS = [
     contra: '#7fb4cf',
   },
   {
-    topo: '#07111b',
-    meio: '#17313f',
+    topo: '#0c2438',
+    meio: '#1d4255',
     base: '#46646b',
     luz: '#b4cdd4',
     forca: 1.4,
@@ -41,9 +41,9 @@ const NIVEIS = [
     contra: '#9fc3cc',
   },
   {
-    topo: '#0f1e2a',
-    meio: '#3a5059',
-    base: '#b98a68',
+    topo: '#173a55',
+    meio: '#43636f',
+    base: '#c98c63',
     luz: '#e8c6a4',
     forca: 1.9,
     chao: '#162a24',
@@ -51,9 +51,9 @@ const NIVEIS = [
     contra: '#e0a878',
   },
   {
-    topo: '#142f42',
-    meio: '#56707a',
-    base: '#e6a262',
+    topo: '#23648a',
+    meio: '#7fa3a8',
+    base: '#eda45c',
     luz: '#ffcf98',
     forca: 2.7,
     chao: '#1f3829',
@@ -61,9 +61,9 @@ const NIVEIS = [
     contra: '#ffb46c',
   },
   {
-    topo: '#1f4a68',
-    meio: '#7f9aa0',
-    base: '#ffb562',
+    topo: '#2f86b5',
+    meio: '#86bccb',
+    base: '#f6b765',
     luz: '#ffd29a',
     forca: 3.3,
     chao: '#27482f',
@@ -229,7 +229,7 @@ export function criarCeu(texturas: Texturas, tempo: IUniform<number>) {
   const sol = new Group()
   const brasa = new Mesh(
     new CircleGeometry(2.7, 64),
-    new MeshBasicMaterial({ color: new Color('#ffdca0').multiplyScalar(2.4), fog: false }),
+    new MeshBasicMaterial({ color: new Color('#ffb04a').multiplyScalar(0.95), fog: false }),
   )
   brasa.renderOrder = -7
   sol.add(claroes('#ffae5c', 44, 0.6), brasa)

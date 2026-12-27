@@ -1,8 +1,6 @@
 import {
-  BufferAttribute,
   BufferGeometry,
   Color,
-  CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
@@ -130,7 +128,7 @@ export function criarSerra(largura: number, texturas: Texturas) {
 
   const campo = new Mesh(
     new PlaneGeometry(largura + 120, 24).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({ color: '#4a5140', roughness: 1 }),
+    new MeshStandardMaterial({ color: '#93a868', roughness: 1 }),
   )
   campo.position.set(largura / 2, -0.06, -15.5)
   grupo.add(campo)
@@ -167,29 +165,4 @@ export function criarSerra(largura: number, texturas: Texturas) {
       })
     },
   }
-}
-
-/** Capim no primeiro plano, fora de foco, para a cena ter profundidade. */
-export function criarCapim(largura: number): Mesh {
-  const hastes: BufferGeometry[] = []
-  for (let i = 0; i < largura * 2.4 + 60; i++) {
-    const s = (nota: string) => sorteio(`capim${nota}${String(i)}`)
-    const moita = Math.floor(i / 11)
-    const x = -8 + moita * 4.6 + sorteio(`moita${String(moita)}`) * 2.4 + s('x') * 1.3
-    const alto = 0.9 + 1.1 * s('a')
-    const haste = new CylinderGeometry(0.004, 0.028, alto, 4).translate(0, alto / 2, 0)
-    if (s('p') < 0.4) {
-      const pendao = new CylinderGeometry(0.012, 0.045, 0.34, 5).translate(0, alto + 0.12, 0)
-      pendao.rotateZ((s('i') - 0.5) * 0.7)
-      hastes.push(pendao.translate(x, -1.15, 6.2 + s('z') * 1.4))
-    }
-    haste.rotateZ((s('i') - 0.5) * 0.7)
-    hastes.push(haste.translate(x, -1.15, 6.2 + s('z') * 1.4))
-  }
-  const geometria = mergeGeometries(hastes.map((haste) => haste.toNonIndexed()))
-  const quantos = geometria.getAttribute('position').count
-  geometria.setAttribute('color', new BufferAttribute(new Float32Array(quantos * 3).fill(1), 3))
-  const capim = new Mesh(geometria, new MeshStandardMaterial({ color: '#3b3a26', roughness: 1 }))
-  capim.layers.set(SO_VISTA)
-  return capim
 }

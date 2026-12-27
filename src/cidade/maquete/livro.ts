@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   Group,
@@ -11,11 +12,14 @@ import {
   Plane,
   PlaneGeometry,
   SphereGeometry,
+  TorusGeometry,
+  TubeGeometry,
   Vector3,
   Vector4,
 } from 'three'
 import { sorteio, type Construcao } from '../planta'
 import { corDoLivro } from '../Predio'
+import { bojo } from './cais'
 import {
   comMordidas,
   criarMateriais,
@@ -329,19 +333,26 @@ function construirPavio(texturas: Texturas, clima: Clima) {
   const pecas = new Pecas()
   pecas
     .por('ouro', new CylinderGeometry(0.13, 0.155, 0.06, 14), OURO, { y: 0.03 })
-    .por('vidro', new CylinderGeometry(0.115, 0.1, 0.24, 14), VELA, { y: 0.18, sorte: 0 })
+    .por('vidro', bojo(0.115, 0.24), VELA, { y: 0.06, sorte: 0 })
     .por('ouro', new CylinderGeometry(0.05, 0.145, 0.09, 14), OURO, { y: 0.345 })
-    .por('ouro', new SphereGeometry(0.035, 10, 8), OURO, { y: 0.41 })
+    .por('ouro', new CylinderGeometry(0.07, 0.07, 0.05, 14), '#5b4a3c', { y: 0.41 })
+    .por('ouro', new CylinderGeometry(0.03, 0.09, 0.035, 14), OURO, { y: 0.45 })
+    .por('tinta', new TorusGeometry(0.17, 0.009, 6, 22, Math.PI), '#3a2a22', { y: 0.36 })
     .por('halo', new PlaneGeometry(1.7, 1.7), VELA, { y: 0.2, z: 0.16, sorte: 0 })
   for (const x of [-0.04, 0.04]) {
-    pecas.por('tinta', new SphereGeometry(0.016, 8, 8), '#3a1026', { x, y: 0.2, z: 0.108 })
+    pecas.por('tinta', new SphereGeometry(0.016, 8, 8), '#3a1026', { x, y: 0.2, z: 0.128 })
   }
-  for (const volta of [0.8, 2.35, 3.9, 5.5]) {
-    pecas.por('ouro', new CylinderGeometry(0.009, 0.009, 0.25, 6), OURO, {
-      x: Math.sin(volta) * 0.125,
-      y: 0.18,
-      z: Math.cos(volta) * 0.125,
-    })
+  for (const lado of [-1, 1]) {
+    const haste = new CatmullRomCurve3(
+      [
+        [0.1, 0.05],
+        [0.18, 0.1],
+        [0.185, 0.3],
+        [0.12, 0.385],
+        [0.05, 0.39],
+      ].map(([x = 0, y = 0]) => new Vector3(x * lado, y, 0)),
+    )
+    pecas.por('ouro', new TubeGeometry(haste, 20, 0.014, 6), OURO)
   }
   return pecas.montar(criarMateriais({ texturas, clima }))
 }
@@ -442,6 +453,7 @@ export function criarLivro(obra: Construcao, { texturas, clima }: Ambiente): Liv
 
   const andaime = construirAndaime(l, a, p)
   const pavio = construirPavio(texturas, clima)
+  pavio.scale.setScalar(1.3)
   grupo.add(andaime.grupo, pavio)
 
   let atual = obra.progresso

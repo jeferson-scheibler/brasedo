@@ -1,9 +1,9 @@
 :root {
-  --noite: #100d0c;
-  --fundo: #1b1614;
+  --noite: #1d2c25;
+  --fundo: #17241e;
   --claro: #fff4e4;
-  --suave: #b5a797;
-  --traco: #51443a;
+  --suave: #b9c4b4;
+  --traco: #4b6355;
   --brasa: #ff6a21;
   --vela: #ffc65c;
   color-scheme: dark;
@@ -94,8 +94,8 @@ button {
 }
 
 .principal:disabled {
-  background: #2a221e;
-  box-shadow: inset 0 -5px #1f1916;
+  background: #2b3e35;
+  box-shadow: inset 0 -5px #22322a;
   color: var(--suave);
   font-weight: 500;
   cursor: default;
@@ -207,7 +207,37 @@ header svg {
   background: linear-gradient(#1f4a68, #7f9aa0 38%, #f0a860 66%, #ffc682 84%);
 }
 
-/* Maquete: o céu em CSS aparece até a cena abrir. */
+/* Maquete: folha de aquarela sobre a capa do caderno. */
+
+.cena.abrindo,
+.cena.maquete {
+  background: #fbf6ea;
+}
+
+.rasgo {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  pointer-events: none;
+}
+
+.rasgo.direita {
+  display: none;
+}
+
+.fibra {
+  fill: #d9cfba;
+}
+
+.couro {
+  fill: var(--noite);
+}
+
+.app:has(.abrindo, .maquete) .letras {
+  fill: #241512;
+}
 
 .maquete-tela {
   display: block;
@@ -699,7 +729,7 @@ main {
   min-height: 44px;
   padding: 0 0.9rem;
   border-radius: 12px;
-  background: #2a221e;
+  background: #2b3e35;
   color: var(--suave);
   cursor: pointer;
   transition:
@@ -723,13 +753,13 @@ main {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #2a221e;
+  background: #2b3e35;
   font-size: 1.75rem;
   line-height: 1;
 }
 
 .contador button:hover:not(:disabled) {
-  background: #3a2f29;
+  background: #385045;
 }
 
 .contador button:disabled {
@@ -791,7 +821,7 @@ main {
       90deg,
       var(--brasa),
       var(--vela) calc(var(--preenchido) * 100%),
-      #40352d calc(var(--preenchido) * 100%)
+      #3d5448 calc(var(--preenchido) * 100%)
     );
 }
 
@@ -804,7 +834,7 @@ main {
       90deg,
       var(--brasa),
       var(--vela) calc(var(--preenchido) * 100%),
-      #40352d calc(var(--preenchido) * 100%)
+      #3d5448 calc(var(--preenchido) * 100%)
     );
 }
 
@@ -847,54 +877,23 @@ main {
   font-weight: 500;
 }
 
-.ritmo svg {
+.ritmo img {
   width: 100%;
-  max-width: 3rem;
-  overflow: visible;
+  max-width: 3.4rem;
+  height: auto;
+  transition: scale 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-.fundo {
-  fill: #221b18;
-  stroke: var(--traco);
-  stroke-width: 3;
-  transition: fill 0.6s;
-}
-
-.grade {
-  fill: none;
-  stroke: var(--traco);
-  stroke-width: 2.4;
-}
-
-.soleira {
-  stroke: #6d5c4d;
-  stroke-width: 5;
-}
-
-.chama {
-  fill: none;
-}
-
-.hoje .fundo,
-.hoje .grade {
-  stroke: var(--vela);
+.ritmo .lido {
+  filter: drop-shadow(0 0 9px rgb(255 178 72 / 0.55));
 }
 
 .ritmo .hoje {
   color: var(--vela);
 }
 
-.lido .fundo {
-  fill: var(--vela);
-  stroke: #ffe3a0;
-}
-
-.lido .grade {
-  stroke: #ffe3a0;
-}
-
-.lido .chama {
-  fill: var(--brasa);
+.ritmo .hoje img {
+  scale: 1.1;
 }
 
 .novo-livro {
@@ -918,7 +917,7 @@ legend {
   border: 2px solid transparent;
   border-radius: 12px;
   outline: 0;
-  background: #2a221e;
+  background: #2b3e35;
   color: var(--claro);
   font-size: 1.125rem;
   font-weight: 400;
@@ -954,7 +953,7 @@ fieldset label {
   min-height: 8.25rem;
   padding: 0.9rem 4.6rem 0.8rem 0.9rem;
   border-radius: 18px 18px 6px 6px;
-  background: linear-gradient(#221b18, #2f2520);
+  background: linear-gradient(#22332a, #2e4438);
   box-shadow: inset 0 -6px #4d4038;
   font-size: 0.875rem;
   line-height: 1.3;
@@ -1001,7 +1000,7 @@ fieldset strong {
 }
 
 .lista li + li {
-  border-top: 1px solid #2e2622;
+  border-top: 1px solid #31463b;
 }
 
 .lista button,
@@ -1010,14 +1009,14 @@ fieldset strong {
   min-height: 44px;
   padding: 0 1rem;
   border-radius: 12px;
-  background: #2a221e;
+  background: #2b3e35;
   font-weight: 500;
 }
 
 .lista button:hover,
 .arquivo:hover,
 .copia button:hover {
-  background: #3a2f29;
+  background: #385045;
 }
 
 .lombada {
@@ -1053,13 +1052,13 @@ progress {
   margin: 0.45rem 0 0.35rem;
   border: 0;
   border-radius: 3px;
-  background: #40352d;
+  background: #3d5448;
   appearance: none;
 }
 
 progress::-webkit-progress-bar {
   border-radius: 3px;
-  background: #40352d;
+  background: #3d5448;
 }
 
 progress::-webkit-progress-value {
@@ -1122,7 +1121,7 @@ nav {
   left: 0;
   justify-content: center;
   padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom));
-  border-top: 1px solid #2e2622;
+  border-top: 1px solid #31463b;
   background: var(--noite);
 }
 
@@ -1229,6 +1228,22 @@ nav [aria-current] .icone {
     height: auto;
   }
 
+  .rasgo.baixo {
+    display: none;
+  }
+
+  .rasgo.direita {
+    display: block;
+    top: 0;
+    right: -1px;
+    bottom: auto;
+    left: auto;
+    width: 100svh;
+    height: 16px;
+    transform: rotate(-90deg) translateY(-100%);
+    transform-origin: 100% 0;
+  }
+
   .aba-hoje main {
     position: absolute;
     top: 0;
@@ -1314,8 +1329,8 @@ nav [aria-current] .icone {
     font-size: 0.875rem;
   }
 
-  .ritmo svg {
-    max-width: 1.85rem;
+  .ritmo img {
+    max-width: 2.15rem;
   }
 
   .ritmo p {

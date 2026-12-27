@@ -2,6 +2,7 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  Color,
   DirectionalLight,
   Fog,
   Group,
@@ -24,7 +25,6 @@ import {
 import type { Previa } from '../Desenho'
 import { sorteio, type Planta } from '../planta'
 import {
-  criarBarquinho,
   criarCoruja,
   criarGato,
   criarMorda,
@@ -33,10 +33,11 @@ import {
   criarRua,
   FRENTE,
 } from './cenario'
+import { criarBarco, criarFogueira } from './cais'
 import { criarCeu, tomDoCeu } from './ceu'
 import { criarLeitor, soltarPaginas } from './objetos'
 import { SO_VISTA } from './pecas'
-import { criarCapim, criarSerra } from './serra'
+import { criarSerra } from './serra'
 import { criarLivro, ESCALA, type LivroEmPe } from './livro'
 import { criarTexturas, type Clima } from './materiais'
 
@@ -44,9 +45,8 @@ export type Pintor = Pick<WebGLRenderer, 'setSize' | 'setPixelRatio' | 'dispose'
   render: (cena: Scene, camera: PerspectiveCamera) => void
   shadowMap?: { autoUpdate: boolean; needsUpdate: boolean }
   /** Recursos de lente, quando houver. */
-  sol?: Vector3
-  forcaDoSol?: number
   foco?: number
+  noite?: number
 }
 
 export interface EstadoDaCidade {
@@ -76,6 +76,7 @@ const ALTURA_VISIVEL = 10.4
 const GIRO = 0.36
 const SUBIDA = 0.085
 const FAGULHAS = 60
+const BRANCO = new Color('#ffffff')
 const suave = (atual: number, alvo: number, passo: number, ritmo: number) =>
   MathUtils.damp(atual, alvo, ritmo, passo)
 
@@ -103,7 +104,8 @@ export class Palco {
   readonly #coruja
   readonly #morda
   readonly #gato
-  readonly #barco = criarBarquinho()
+  readonly #barco
+  readonly #fogueira
   readonly #fumaca = new Group()
   #nuvens: Sprite[] = []
   readonly #fagulhas
@@ -146,6 +148,8 @@ export class Palco {
     this.#morda = criarMorda(ambiente)
     this.#gato = criarGato(ambiente)
     this.#leitor = criarLeitor(ambiente)
+    this.#barco = criarBarco(ambiente)
+    this.#fogueira = criarFogueira(ambiente)
     this.#fagulhas = new Points(
       new BufferGeometry().setAttribute(
         'position',
@@ -189,6 +193,7 @@ export class Palco {
       this.#leitor,
       this.#paginas.malha,
       this.#barco,
+      this.#fogueira.grupo,
       this.#fumaca,
       this.#fagulhas,
     )
@@ -407,7 +412,6 @@ export class Palco {
       criarRua(planta, ambiente),
       criarPostes(postes, ambiente),
       this.#serra.grupo,
-      criarCapim(this.#largura),
       this.#rio.rio,
     )
     this.cena.add(this.#cenario)
@@ -441,16 +445,19 @@ export class Palco {
 
   #pintarClima() {
     const tom = tomDoCeu(this.#fogo)
-    const amanhece = this.#ceu.pintar(tom, this.#fogo)
-    this.#pintor.forcaDoSol = amanhece
+    this.#ceu.pintar(tom, this.#fogo)
+    this.#pintor.noite = MathUtils.clamp(1 - this.#fogo / 2.6, 0, 1)
     this.#serra?.pintar(tom)
     this.#nevoa.color.copy(tom.nevoa)
-    this.#sol.color.copy(tom.luz)
+    this.#sol.color.copy(tom.luz).lerp(BRANCO, 0.45)
     this.#sol.intensity = tom.forca
     this.#contra.color.copy(tom.contra)
     this.#ambiente.color.copy(tom.meio).lerp(tom.luz, 0.4)
     this.#ambiente.groundColor.copy(tom.chao)
-    this.#rio?.tom.copy(tom.meio).multiplyScalar(0.4)
+    this.#rio?.tom
+      .copy(tom.luz)
+      .lerp(BRANCO, 0.75)
+      .multiplyScalar(0.45 + 0.16 * this.#fogo)
   }
 
   #posicionarCamera() {
@@ -473,8 +480,6 @@ export class Palco {
     this.#pintor.foco = distancia
     this.#ceu.grupo.position.x = this.#x
     this.#ceu.grupo.rotation.y = GIRO
-    this.#ceu.grupo.updateMatrixWorld()
-    this.#pintor.sol?.setFromMatrixPosition(this.#ceu.sol.matrixWorld)
     this.#sol.position.set(this.#x - 13, 8.5, 9)
     this.#sol.target.position.set(this.#x, 1.5, -1)
     this.#contra.position.set(this.#x - 7, 6, -14)
@@ -483,6 +488,8 @@ export class Palco {
 
   #animar(tempo: number, passo: number) {
     this.#leitor.position.x = this.#lugarDoLeitor
+    this.#fogueira.grupo.position.set(this.#lugarDoLeitor + 1.15, -0.86, FRENTE + 0.95)
+    this.#fogueira.animar(tempo, this.#fogo, GIRO)
     this.#serra?.animar(tempo)
     this.#paginas.animar(tempo, this.#x, ALTURA_VISIVEL * this.camera.aspect)
     const { grupo: coruja, asas } = this.#coruja
@@ -515,9 +522,9 @@ export class Palco {
 
     this.#gato.rabo.rotation.y = Math.sin(tempo * 1.2) * 0.35
     this.#gato.rabo.rotation.z = Math.sin(tempo * 1.7) * 0.12
-    this.#barco.position.x =
-      this.#largura / 2 + Math.sin(tempo * 0.045) * this.#largura * 0.42 - 1.6
-    this.#barco.position.y = -1.08 + Math.sin(tempo * 1.4) * 0.025
+    this.#barco.position.x = this.#x - 1.7 + Math.sin(tempo * 0.06) * 0.7
+    this.#barco.position.z = FRENTE + 2.5
+    this.#barco.position.y = -1.14 + Math.sin(tempo * 1.4) * 0.025
     this.#barco.rotation.set(Math.sin(tempo * 1.1) * 0.05, 0.35, Math.sin(tempo * 1.4) * 0.06)
     this.livros.forEach(({ bandeira }, i) => {
       if (bandeira) bandeira.rotation.y = 0.25 + Math.sin(tempo * 2.3 + i) * 0.3
